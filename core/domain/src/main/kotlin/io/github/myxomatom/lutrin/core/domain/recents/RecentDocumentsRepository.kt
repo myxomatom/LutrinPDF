@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.Flow
  *
  * Implementations keep at most [RecentDocument.MAX_COUNT] entries: when an opening adds one more,
  * the least recently opened entry leaves the list, and its read permission and thumbnail are
- * released with it. An entry removed by the user ([remove], [clear]) is released the same way.
+ * released with it. An entry removed by the user ([remove], [clear]) is released the same way, and
+ * so is an entry whose document can no longer be read ([purgeInaccessible]).
  */
 interface RecentDocumentsRepository {
     /** The recent documents, most recently opened first; emits again on every change. */
@@ -27,7 +28,8 @@ interface RecentDocumentsRepository {
      * Adds the document to the top of the list, or moves it there with its new page count, page
      * and opening date. Keeps a persisted read permission on the URI when the system allows it
      * (documents of the system file picker); a document received from another app without such
-     * a permission is recorded all the same, and may become inaccessible later.
+     * a permission is recorded all the same, marked [RecentDocument.isTemporary], and is removed
+     * by [purgeInaccessible] once its temporary access is gone (ADR 0015, amended).
      *
      * @param opening the document just opened.
      * @return the stored entry, or `null` when it could not be stored (storage full).
@@ -83,4 +85,19 @@ interface RecentDocumentsRepository {
      * @return the number of entries removed; 0 when the list was already empty.
      */
     suspend fun clear(): Int
+
+    /**
+     * Removes the entries whose document cannot be read any more because the temporary access it
+     * was received with is gone (`ContentResolver` grant of « Ouvrir avec » or « Partager »,
+     * ADR 0015 amended), each one as [remove] does: row, saved page, rotation and thumbnail.
+     *
+     * An entry stays when its permission is persisted (picked in the system picker: such a
+     * document that was deleted or moved keeps the V8 error screen, ADR 0016), when the system
+     * still grants this app access to its URI, or when it was opened since the process started.
+     * Entries recorded before the kind of access was stored are told apart by the persisted
+     * permissions the system lists. Nothing is thrown when the storage is unavailable.
+     *
+     * @return the number of entries removed; 0 when none was dead or the storage failed.
+     */
+    suspend fun purgeInaccessible(): Int
 }

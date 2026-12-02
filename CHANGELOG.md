@@ -379,6 +379,16 @@ changement y est signalé.
 - Métadonnées F-Droid initiales (`fastlane/metadata/android/fr-FR`, `en-US`).
 
 ### Modifié
+- **Les documents devenus inaccessibles quittent les récents d'eux-mêmes** (F11, ADR 0015 amendé) :
+  un document reçu avec un accès temporaire (pièce jointe de messagerie, la plupart des « Ouvrir
+  avec ») est toujours ajouté à la liste et s'ouvre tant que le système accorde l'accès ; dès qu'il
+  ne l'accorde plus, la bibliothèque le retire, sans message, avec sa dernière page, sa rotation et
+  sa vignette. Le nettoyage a lieu avant l'affichage de la liste, y compris pour les entrées mortes
+  déjà présentes. Un document choisi dans le sélecteur (permission persistante) n'est jamais retiré
+  ainsi ; supprimé ou déplacé, il garde l'écran d'erreur V8 (ADR 0016). **Schéma Room 4** (migration
+  automatique 3 → 4) : colonne `access_grant` qui retient si l'accès est persistant ou temporaire,
+  pour le futur lot de copie locale des documents reçus. `RecentDocumentsRepository` gagne
+  `purgeInaccessible()` et `RecentDocument` gagne `isTemporary` (API interne, pas d'AppFunction).
 - **`PdfDocument.renderPage`** (`core:pdf`, ADR 0028) : le booléen `nightMode` devient
   `options: RenderOptions` (`core:domain`), qui porte les couleurs du document et accueillera la
   rotation de l'affichage (F27) ; `PageRenderer` et ses caches s'en servent de clé et se vident au

@@ -24,6 +24,11 @@ import java.time.Instant
  *   which is never stored, and a picture of its first page would show what the password protects.
  * @property rotation rotation of the display chosen for this document (F27, ADR 0032), kept like the
  *   last page; [PageRotation.NONE] until the user turns the pages.
+ * @property isTemporary whether the document was received with a temporary access only (most
+ *   « Ouvrir avec » and « Partager », ADR 0015 amended): the entry is usable while that access
+ *   lasts and is removed from the list afterwards. `false` for a document chosen in the system
+ *   picker, whose permission is persisted, and for an entry whose kind of access is not known yet
+ *   (entries of before schema version 4, until the library has checked them).
  */
 data class RecentDocument(
     val documentId: String,
@@ -37,6 +42,7 @@ data class RecentDocument(
     val thumbnailDrawnAt: Instant? = null,
     val isProtected: Boolean = false,
     val rotation: PageRotation = PageRotation.NONE,
+    val isTemporary: Boolean = false,
 ) {
     /**
      * Whether the thumbnail has to be drawn (again): it is missing, or older than the last

@@ -149,3 +149,15 @@ class ClearRecentDocumentsUseCase @Inject constructor(private val repository: Re
     /** @return the number of entries removed. */
     suspend operator fun invoke(): Int = repository.clear()
 }
+
+/**
+ * Removes from the recent list the documents that cannot be opened any more because the
+ * temporary access they were received with has ended (F11, ADR 0015 amended). The library runs
+ * it each time it starts showing the list, silently: the user is not told.
+ *
+ * @param repository where the recent documents are stored.
+ */
+class PurgeInaccessibleRecentsUseCase @Inject constructor(private val repository: RecentDocumentsRepository) {
+    /** @return the number of entries removed. */
+    suspend operator fun invoke(): Int = repository.purgeInaccessible()
+}

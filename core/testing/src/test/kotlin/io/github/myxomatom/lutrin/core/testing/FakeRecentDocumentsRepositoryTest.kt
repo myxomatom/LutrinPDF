@@ -100,4 +100,19 @@ class FakeRecentDocumentsRepositoryTest {
         assertThat(repository.clearCount).isEqualTo(2)
         assertThat(repository.recentDocuments.value).isEmpty()
     }
+
+    @Test
+    fun `purging drops the temporary entries that are inaccessible and nothing else`() = runTest {
+        val repository = FakeRecentDocumentsRepository()
+        repository.temporaryUris += setOf("content://files/1", "content://files/2")
+        (1..3).forEach { repository.recordOpening(opening(it)) }
+        repository.inaccessibleUris += setOf("content://files/2", "content://files/3")
+
+        val removed = repository.purgeInaccessible()
+
+        assertThat(removed).isEqualTo(1)
+        assertThat(repository.recentDocuments.value.map { it.uri })
+            .containsExactly("content://files/3", "content://files/1")
+        assertThat(repository.purgeCount).isEqualTo(1)
+    }
 }

@@ -41,6 +41,19 @@ class FakeRecentDocumentsRepository(
     /** Every call to [remove], in order, as `(documentId, openedAt)`. */
     val removals: MutableList<Pair<String, Instant?>> = CopyOnWriteArrayList()
 
+    /** URIs received with a temporary access only: [recordOpening] marks their entries temporary. */
+    val temporaryUris: MutableSet<String> = mutableSetOf()
+
+    /**
+     * URIs whose document is no longer readable, as the system would say: [purgeInaccessible]
+     * removes the temporary entries among them, and only those.
+     */
+    val inaccessibleUris: MutableSet<String> = mutableSetOf()
+
+    /** Number of calls to [purgeInaccessible]. */
+    var purgeCount: Int = 0
+        private set
+
     /** Number of calls to [clear]. */
     var clearCount: Int = 0
         private set
@@ -85,6 +98,7 @@ class FakeRecentDocumentsRepository(
                 thumbnailDrawnAt = previous?.thumbnailDrawnAt?.takeUnless { opening.isProtected },
                 isProtected = opening.isProtected,
                 rotation = previous?.rotation ?: PageRotation.NONE,
+                isTemporary = opening.uri in temporaryUris,
             )
         state.value = (listOf(entry) + state.value.filterNot { it.uri == opening.uri }).take(RecentDocument.MAX_COUNT)
         return entry
@@ -124,5 +138,16 @@ class FakeRecentDocumentsRepository(
     override suspend fun clear(): Int {
         clearCount++
         return state.value.size.also { state.value = emptyList() }
+    }
+
+    /**
+     * Counts the call in [purgeCount] and drops the temporary entries whose URI is in
+     * [inaccessibleUris]; an entry that is not temporary is never dropped, like the real one.
+     */
+    override suspend fun purgeInaccessible(): Int {
+        purgeCount++
+        val before = state.value
+        state.value = before.filterNot { it.isTemporary && it.uri in inaccessibleUris }
+        return before.size - state.value.size
     }
 }

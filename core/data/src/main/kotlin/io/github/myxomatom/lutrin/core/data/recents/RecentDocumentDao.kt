@@ -57,6 +57,18 @@ internal interface RecentDocumentDao {
     suspend fun updateRotation(uri: String, degrees: Int): Int
 
     /**
+     * Stores the kind of access of an entry that does not have one yet (entries of schema 3 and
+     * older). An entry whose kind is known is left alone, so that a concurrent opening, which
+     * records it, is never overwritten.
+     *
+     * @return the number of entries changed, 0 when the entry is gone or its kind is known.
+     */
+    @Query(
+        "UPDATE recent_documents SET access_grant = :grant WHERE document_id = :documentId AND access_grant = 0",
+    )
+    suspend fun resolveAccessGrant(documentId: String, grant: AccessGrant): Int
+
+    /**
      * Changes the thumbnail file of an entry and the date it was drawn. A protected entry never
      * gets one (ADR 0017), even if it became protected while its thumbnail was drawn.
      *

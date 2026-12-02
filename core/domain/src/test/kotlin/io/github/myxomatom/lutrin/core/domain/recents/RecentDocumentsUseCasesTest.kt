@@ -22,6 +22,8 @@ class RecentDocumentsUseCasesTest {
         val pages = mutableListOf<Pair<String, Int>>()
         val thumbnails = mutableListOf<Pair<String, Boolean>>()
         val rotations = mutableListOf<Pair<String, PageRotation>>()
+        var purgeCount = 0
+        var purgeResult = 0
 
         override suspend fun findByUri(uri: String): RecentDocument? =
             recentDocuments.value.firstOrNull { it.uri == uri }
@@ -53,6 +55,11 @@ class RecentDocumentsUseCasesTest {
         }
 
         override suspend fun clear(): Int = state.value.size.also { state.value = emptyList() }
+
+        override suspend fun purgeInaccessible(): Int {
+            purgeCount++
+            return purgeResult
+        }
     }
 
     @Test
@@ -279,6 +286,22 @@ class RecentDocumentsUseCasesTest {
         assertThat(clear()).isEqualTo(2)
         assertThat(clear()).isEqualTo(0)
         assertThat(repository.recentDocuments.value).isEmpty()
+    }
+
+    @Test
+    fun `purging forwards to the repository and returns the number of entries removed`() = runTest {
+        val repository = InMemoryRecents().apply { purgeResult = 3 }
+
+        val removed = PurgeInaccessibleRecentsUseCase(repository)()
+
+        assertThat(removed).isEqualTo(3)
+        assertThat(repository.purgeCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `an entry is not temporary unless its access says so`() {
+        assertThat(entry(URI, lastPage = 0).isTemporary).isFalse()
+        assertThat(entry(URI, lastPage = 0).copy(isTemporary = true).isTemporary).isTrue()
     }
 
     @Test

@@ -4,9 +4,14 @@ package io.github.myxomatom.lutrin.core.data.recents
 import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Process
 import android.provider.OpenableColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -59,11 +64,12 @@ class ContentResolverDocumentAccessTest {
         }
     }
 
-    private val contentResolver = RuntimeEnvironment.getApplication().contentResolver
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val contentResolver = context.contentResolver
 
     private fun TestScope.access(): ContentResolverDocumentAccess {
         Robolectric.buildContentProvider(DetailsProvider::class.java).create(AUTHORITY)
-        return ContentResolverDocumentAccess(contentResolver, StandardTestDispatcher(testScheduler))
+        return ContentResolverDocumentAccess(context, contentResolver, StandardTestDispatcher(testScheduler))
     }
 
     private fun uri(segment: String) = "content://$AUTHORITY/document/$segment"
@@ -110,10 +116,65 @@ class ContentResolverDocumentAccessTest {
 
     @Test
     fun `a temporary grant is not persisted and nothing is thrown`() = runTest {
-        val access = ContentResolverDocumentAccess(RefusingResolver(), StandardTestDispatcher(testScheduler))
+        val access = ContentResolverDocumentAccess(context, RefusingResolver(), StandardTestDispatcher(testScheduler))
 
         assertThat(access.keep(uri("named"))).isFalse()
         access.release(uri("named"))
+    }
+
+    @Test
+    fun `a permission persisted earlier still counts when the current grant is temporary`() = runTest {
+        val first = ContentResolverDocumentAccess(context, contentResolver, StandardTestDispatcher(testScheduler))
+        assertThat(first.keep(uri("named"))).isTrue()
+        val refusing = ContentResolverDocumentAccess(context, RefusingResolver(), StandardTestDispatcher(testScheduler))
+
+        // The shadow keeps one list of persisted permissions for every resolver of the application.
+        assertThat(refusing.keep(uri("named"))).isTrue()
+        assertThat(refusing.keep(uri("other"))).isFalse()
+    }
+
+    @Test
+    fun `lists the persisted read permissions and nothing else`() = runTest {
+        val access = access()
+        assertThat(access.persistedUris()).isEmpty()
+
+        access.keep(uri("named"))
+        access.keep(uri("nameless"))
+
+        assertThat(access.persistedUris()).containsExactly(uri("named"), uri("nameless"))
+        access.release(uri("named"))
+        assertThat(access.persistedUris()).containsExactly(uri("nameless"))
+    }
+
+    @Test
+    fun `a URI is granted when the system says so for this process and for reading`() = runTest {
+        val asked = mutableListOf<Triple<Uri, Int, Int>>()
+        val system =
+            object : ContextWrapper(context) {
+                override fun checkUriPermission(uri: Uri, pid: Int, uid: Int, modeFlags: Int): Int {
+                    asked += Triple(uri, pid, modeFlags)
+                    val named = uri.lastPathSegment == "named"
+                    return if (named) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+                }
+            }
+        val access = ContentResolverDocumentAccess(system, contentResolver, StandardTestDispatcher(testScheduler))
+
+        assertThat(access.isGranted(uri("named"))).isTrue()
+        assertThat(access.isGranted(uri("denied"))).isFalse()
+        assertThat(asked.map { it.third }.toSet()).containsExactly(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        assertThat(asked.map { it.second }.toSet()).containsExactly(Process.myPid())
+    }
+
+    @Test
+    fun `a system that refuses to answer means the URI is not granted`() = runTest {
+        val system =
+            object : ContextWrapper(context) {
+                override fun checkUriPermission(uri: Uri, pid: Int, uid: Int, modeFlags: Int): Int =
+                    throw SecurityException("Not allowed to ask")
+            }
+        val access = ContentResolverDocumentAccess(system, contentResolver, StandardTestDispatcher(testScheduler))
+
+        assertThat(access.isGranted(uri("named"))).isFalse()
     }
 
     /** Answers like the system for a grant without `FLAG_GRANT_PERSISTABLE_URI_PERMISSION`. */

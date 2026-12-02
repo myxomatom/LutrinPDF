@@ -9,6 +9,7 @@ import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import io.github.myxomatom.lutrin.core.data.recents.AccessGrant
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -69,6 +70,11 @@ class LutrinDatabaseMigrationTest {
             buildList { while (statement.step()) add(statement.getInt(0)) }
         }
 
+    private fun SQLiteConnection.accessGrants(): List<Int> =
+        prepare("SELECT access_grant FROM recent_documents ORDER BY document_id").use { statement ->
+            buildList { while (statement.step()) add(statement.getInt(0)) }
+        }
+
     @Test
     fun `version 2 keeps every entry of version 1, none of them protected`() {
         helper.createDatabase(1).apply {
@@ -108,6 +114,27 @@ class LutrinDatabaseMigrationTest {
     }
 
     @Test
+    fun `version 4 keeps every entry of version 3 with an unknown access`() {
+        helper.createDatabase(3).apply {
+            insertVersion1Entry("a", thumbnail = "a-2000.png")
+            execSQL("UPDATE recent_documents SET rotation = 90, last_page = 5 WHERE document_id = 'a'")
+            insertVersion1Entry("b", thumbnail = null)
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(4)
+
+        assertThat(migrated.entries())
+            .containsExactly(
+                listOf("a", "Contrat de location", 5, "a-2000.png", 0),
+                listOf("b", "Contrat de location", 3, null, 0),
+            ).inOrder()
+        assertThat(migrated.rotations()).containsExactly(90, 0).inOrder()
+        assertThat(migrated.accessGrants()).containsExactly(0, 0)
+        migrated.close()
+    }
+
+    @Test
     fun `a database of version 1 reaches the current version`() {
         helper.createDatabase(1).apply {
             insertVersion1Entry("a", thumbnail = null)
@@ -118,6 +145,7 @@ class LutrinDatabaseMigrationTest {
 
         assertThat(migrated.entries()).containsExactly(listOf("a", "Contrat de location", 3, null, 0))
         assertThat(migrated.rotations()).containsExactly(0)
+        assertThat(migrated.accessGrants()).containsExactly(0)
         migrated.close()
     }
 
@@ -140,6 +168,7 @@ class LutrinDatabaseMigrationTest {
             assertThat(entry?.lastPage).isEqualTo(3)
             assertThat(entry?.isProtected).isFalse()
             assertThat(entry?.rotation).isEqualTo(0)
+            assertThat(entry?.accessGrant).isEqualTo(AccessGrant.UNKNOWN)
         } finally {
             database.close()
         }

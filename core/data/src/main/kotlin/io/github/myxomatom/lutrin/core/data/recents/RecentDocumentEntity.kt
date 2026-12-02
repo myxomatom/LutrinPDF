@@ -8,7 +8,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Row of the `recent_documents` table: one recent document (F11) and its reading position (F12),
- * schema version 2 (ADR 0015, 0017).
+ * schema version 4 (ADR 0015, 0017, 0032).
  *
  * @property documentId identifier derived from [uri] (`documentIdFor`), primary key.
  * @property uri the `content://` URI the document was opened from; unique.
@@ -26,6 +26,9 @@ import androidx.room.PrimaryKey
  *   version 1, which could not hold a protected document.
  * @property rotation rotation of the display chosen for the document, in degrees clockwise (0,
  *   90, 180 or 270; F27, ADR 0032); 0 for the entries of version 2 and older.
+ * @property accessGrant how the read access to the document was obtained when it was last opened
+ *   (ADR 0015 amended): [AccessGrant.UNKNOWN] for the entries of version 3 and older, until the
+ *   library has checked them.
  */
 @Entity(
     tableName = "recent_documents",
@@ -55,4 +58,6 @@ internal data class RecentDocumentEntity(
     val isProtected: Boolean = false,
     @ColumnInfo(name = "rotation", defaultValue = "0")
     val rotation: Int = 0,
+    @ColumnInfo(name = "access_grant", defaultValue = "0")
+    val accessGrant: AccessGrant = AccessGrant.UNKNOWN,
 )

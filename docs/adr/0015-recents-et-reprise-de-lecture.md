@@ -1,6 +1,6 @@
 # 0015 — Récents, vignettes et reprise de lecture
 
-- **Statut** : accepté
+- **Statut** : accepté, amendé (§5 et « Conséquences » : voir « Amendement du 2026-12-02 » en fin de document)
 - **Date** : 2026-11-09
 - **Décideurs** : cadrage par la session d'orchestration ; détails techniques par l'agent de
   codage
@@ -101,7 +101,8 @@ lecteur ; ou après un temps calme, plus une dernière écriture à la fermeture
    « Partager » ne le sont presque jamais : l'échec (`SecurityException`) est attendu, le
    document est **enregistré quand même**, et sa réouverture depuis la bibliothèque après la fin
    de la permission affiche l'écran d'erreur V8 « inaccessible » (« Retirer des récents » arrive
-   à l'étape suivante). Reprendre une permission déjà persistée rafraîchit sa date ; le système
+   à l'étape suivante). **Amendé le 2026-12-02** : une telle entrée est marquée « temporaire » et
+   retirée automatiquement une fois son accès perdu (amendement en fin de document). Reprendre une permission déjà persistée rafraîchit sa date ; le système
    retire d'abord les plus anciennes.
 6. **Nom affiché** : `OpenableColumns.DISPLAY_NAME` sans l'extension `.pdf` (comme la
    maquette), sinon le titre du PDF, sinon le dernier segment de l'URI ; la taille vient de
@@ -169,7 +170,7 @@ lecteur ; ou après un temps calme, plus une dernière écriture à la fermeture
 - Négatives / dette acceptée :
   - un document reçu par « Ouvrir avec » sans permission persistable apparaît dans la liste,
     souvent sans vignette, et peut ne plus s'ouvrir après la fermeture de l'application
-    appelante (écran V8) ;
+    appelante (écran V8) ; *amendé le 2026-12-02 : il est alors retiré tout seul de la liste* ;
   - un même fichier ouvert par deux URI donne deux entrées (point ouvert 16) ;
   - zoom (abandonné le 2026-11-25) et décalage non restaurés ;
   - une vignette est dessinée au premier affichage de la bibliothèque qui suit l'ouverture, donc
@@ -180,3 +181,98 @@ lecteur ; ou après un temps calme, plus une dernière écriture à la fermeture
   - essais sur appareil : permission persistée après redémarrage, liste de plus de 50
     documents, document supprimé ou permission retirée depuis « Fichiers » ;
   - empreinte du contenu (point ouvert 16), décalage dans la page (F12 ; le zoom est abandonné).
+
+
+## Amendement du 2026-12-02 : les entrées à accès temporaire sont retirées d'elles-mêmes
+
+### Contexte
+
+Le point 5 gardait dans la liste un document reçu avec un accès temporaire (pièce jointe de
+messagerie, la plupart des « Ouvrir avec ») : « enregistré quand même », avec l'écran V8 à la
+réouverture. Après la fin de l'accès, la bibliothèque montrait donc des lignes mortes, qui ne
+s'ouvraient plus et qu'il fallait retirer à la main. Le mainteneur a tranché : l'entrée est
+toujours **ajoutée** et reste utilisable tant que l'accès dure, puis elle **disparaît toute seule**,
+sans message. Un document dont la permission est persistante n'est jamais retiré par ce mécanisme.
+
+### Constat : l'accès temporaire ne se perd pas avec le processus
+
+La piste de départ était « l'accès temporaire est perdu quand le processus meurt ». Ce n'est pas ce
+que dit l'ADR 0014 (§4) : l'autorisation d'un `ACTION_VIEW` / `ACTION_SEND` est **tenue par le
+système pour la tâche qui l'a reçue** (l'enregistrement de l'activité), pas par le processus. Un
+processus tué en arrière-plan, dont la tâche reste dans les applications récentes, retrouve son
+accès quand l'utilisateur revient. Retirer toute entrée temporaire « au démarrage d'un nouveau
+processus » ferait donc disparaître de la bibliothèque, et du dépôt, un document que l'utilisateur
+est en train de lire.
+
+Le critère est donc la question posée au système : **cette application peut-elle lire cette URI
+maintenant ?** `Context.checkUriPermission(uri, myPid, myUid, FLAG_GRANT_READ_URI_PERMISSION)` y
+répond depuis la table des autorisations, par un appel au système et **sans appeler le
+fournisseur** : pas d'entrée-sortie sur le fichier, rien qui bloque sur un fournisseur lent ou une
+carte SD absente. `ContentResolver.persistedUriPermissions` dit, sans E/S non plus, lesquelles sont
+persistantes. *Ces deux réponses du vrai système n'ont été vérifiées que sous Robolectric ; l'essai
+sur appareil est dans `docs/verification-appareil-m5.md` §2.10.*
+
+### Décision
+
+1. **Le genre d'accès est enregistré avec l'entrée** : colonne `access_grant` de `recent_documents`,
+   **schéma Room 4** (migration automatique 3 → 4, test de migration) : `0` inconnu (entrées d'avant
+   la version 4), `1` persistant (`takePersistableUriPermission` a réussi, ou la permission était déjà
+   persistée), `2` temporaire. Chaque ouverture réussie la réécrit (un document choisi dans le
+   sélecteur après avoir été reçu en temporaire devient persistant, et l'inverse ne le rend pas
+   temporaire : si la permission persistante existe, elle compte). Le domaine l'expose par
+   `RecentDocument.isTemporary`. `DocumentAccess.keep` rend `true` quand la permission est déjà
+   persistée, même si l'accès de l'intent courant ne peut pas l'être (avant : `false`, ce qui aurait
+   marqué temporaire un document choisi dans le sélecteur puis rouvert par « Ouvrir avec »).
+2. **Nettoyage** : `PurgeInaccessibleRecentsUseCase` → `RecentDocumentsRepository.purgeInaccessible()`.
+   `LibraryViewModel` l'appelle **avant la première émission de la liste**, à chaque fois que
+   l'écran se remet à la montrer (le flux d'état est relancé après 5 s sans observateur) : la ligne
+   morte n'apparaît jamais, et n'est pas affichée un instant puis retirée. Il n'y a rien à lancer au
+   démarrage de l'application : la liste n'est lue que par la bibliothèque, et un démarrage par
+   « Ouvrir avec » n'affiche pas la bibliothèque. Le coût est un appel au système par entrée non
+   persistante (50 au plus).
+3. **Une entrée est vivante** (donc gardée) si l'une de ces conditions est vraie, de la moins chère à la
+   plus chère : son accès est `persistant` ; son URI figure dans `persistedUriPermissions` ; son URI a été
+   **ouverte depuis le démarrage du processus** (ensemble en mémoire du dépôt, filet de sécurité :
+   un « non » inattendu du système ne retire jamais le document que l'utilisateur lit, ni celui qu'il
+   vient d'ouvrir) ; le système dit l'URI lisible (`checkUriPermission`). Sinon elle est **morte** et
+   sort de la liste par le chemin unique `release` (ligne, page, rotation, vignette, permission),
+   sous le verrou du dépôt, sans pouvoir être interrompue entre la ligne et la vignette.
+4. **Entrées déjà présentes** (genre `0`) : mortes si leur URI n'est pas persistante et que le
+   système ne la dit pas lisible, comme les autres. Celles qui restent reçoivent leur genre
+   (`persistant` si l'URI est persistée, sinon `temporaire`) ; la mise à jour ne touche jamais un
+   genre déjà connu (`WHERE access_grant = 0`).
+5. **Documents persistants supprimés ou déplacés : comportement inchangé** (ADR 0016, V8 avec
+   « Retirer des récents »). Aucun critère fiable n'a été trouvé qui ne passe pas par une ouverture
+   du fichier : le système garde la permission persistante d'une URI dont le fichier a disparu,
+   et interroger le fournisseur est une E/S qui peut échouer pour des raisons passagères (nuage
+   hors ligne, carte SD retirée, fournisseur tué) et ferait perdre à tort la page et la rotation
+   d'un document qui reviendra.
+6. **Aucun message** : ni `SPEC.md` (F11, §6) ni les maquettes de E1 ne prévoient d'annonce pour
+   un retrait automatique, et la ligne qui disparaît d'une liste que l'utilisateur ne regardait pas
+   n'a rien à lui dire.
+7. **Prêt pour la copie locale** (lot suivant, non implémenté) : le genre est stocké, pas recalculé.
+   Une copie locale d'un document reçu en temporaire pourra remplacer l'URI de l'entrée par celle de
+   la copie et lui donner un quatrième genre (code `3`, ajouté à `AccessGrant` sans migration : la
+   colonne est un entier) que `isAccessible` traitera comme vivant ; `RecentDocument.isTemporary`
+   dit déjà quelles entrées proposer à la copie.
+
+### Conséquences
+
+- Positives : plus de ligne morte dans la bibliothèque ; les entrées d'avant la migration sont
+  nettoyées dès la première ouverture de la bibliothèque ; aucune entrée lue en ce moment n'est
+  retirée.
+- Négatives / dette acceptée :
+  - un document ouvert dans ce processus reste dans la liste jusqu'au processus suivant, même si
+    son accès a pris fin entre-temps (la réouverture donne l'écran V8, comme avant) ;
+  - un document persistant dont le fichier a disparu reste, avec son écran V8 (point 5) ;
+  - la page et la rotation d'un document temporaire sont perdues avec l'entrée : rouvrir la même
+    pièce jointe plus tard recommence à la première page ;
+  - le comportement du système (accès tenu par la tâche, `checkUriPermission`) n'est vérifié sur
+    appareil que par l'essai de `docs/verification-appareil-m5.md` §2.10.
+- Tests : migration 3 → 4 (entrées, rotation et page conservées, genre inconnu), DAO
+  (`resolveAccessGrant`, convertisseur), dépôt (persistant, temporaire, entrée d'avant la
+  migration dans ses trois cas, entrée ouverte dans ce processus, accès encore accordé, liste
+  mixte, liste vide, vignette et permission libérées, page et rotation oubliées),
+  `ContentResolverDocumentAccess` (`persistedUris`, `isGranted`, `keep` d'une permission déjà
+  persistée), cas d'usage, faux dépôt et `LibraryViewModel` (nettoyage avant la première liste, à
+  chaque reprise de l'observation).

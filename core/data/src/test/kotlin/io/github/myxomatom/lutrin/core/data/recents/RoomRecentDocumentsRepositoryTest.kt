@@ -34,16 +34,31 @@ class RoomRecentDocumentsRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    /** Records the permissions taken and given back; [persistable] decides what `keep` answers. */
+    /**
+     * Records the permissions taken and given back; [persistable] decides what `keep` answers.
+     * [persisted] lists what the system keeps across restarts, [granted] what it grants right now
+     * besides that (a temporary grant of a live task).
+     */
     private class FakeAccess : DocumentAccess {
         val kept = CopyOnWriteArrayList<String>()
         val released = CopyOnWriteArrayList<String>()
+        val persisted = mutableSetOf<String>()
+        val granted = mutableSetOf<String>()
         var persistable = true
         var details = DocumentDetails(displayName = "Contrat de location.pdf", sizeBytes = 2_048)
 
         override suspend fun details(uri: String): DocumentDetails = details
 
-        override suspend fun keep(uri: String): Boolean = persistable.also { if (it) kept += uri }
+        override suspend fun keep(uri: String): Boolean = (persistable || uri in persisted).also {
+            if (persistable) {
+                kept += uri
+                persisted += uri
+            }
+        }
+
+        override suspend fun persistedUris(): Set<String> = persisted.toSet()
+
+        override suspend fun isGranted(uri: String): Boolean = uri in granted || uri in persisted
 
         override suspend fun release(uri: String) {
             released += uri
@@ -99,6 +114,8 @@ class RoomRecentDocumentsRepositoryTest {
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )
     }
+
+    private fun dao(): RecentDocumentDao = checkNotNull(database).recentDocumentDao()
 
     private fun opening(id: Int, page: Int = 0, pageCount: Int = 8, isProtected: Boolean = false) =
         DocumentOpening(uri(id), pageCount, page, fallbackName = "document$id.pdf", isProtected = isProtected)
@@ -224,6 +241,51 @@ class RoomRecentDocumentsRepositoryTest {
 
         assertThat(repository.recentDocuments.first().map { it.uri }).containsExactly(uri(1))
         assertThat(access.kept).isEmpty()
+    }
+
+    @Test
+    fun `a document with a persisted permission is not temporary`() = runTest {
+        val repository = repository()
+
+        val recorded = repository.recordOpening(opening(1))
+
+        assertThat(recorded?.isTemporary).isFalse()
+        assertThat(dao().findById(documentIdFor(uri(1)))?.accessGrant).isEqualTo(AccessGrant.PERSISTENT)
+    }
+
+    @Test
+    fun `a document received with a temporary grant is recorded as temporary`() = runTest {
+        val repository = repository()
+        access.persistable = false
+
+        val recorded = repository.recordOpening(opening(1))
+
+        assertThat(recorded?.isTemporary).isTrue()
+        assertThat(repository.findByUri(uri(1))?.isTemporary).isTrue()
+        assertThat(dao().findById(documentIdFor(uri(1)))?.accessGrant).isEqualTo(AccessGrant.TEMPORARY)
+    }
+
+    @Test
+    fun `a picked document opened again through a temporary grant stays persistent`() = runTest {
+        val repository = repository()
+        repository.recordOpening(opening(1))
+        access.persistable = false
+
+        val recorded = repository.recordOpening(opening(1))
+
+        assertThat(recorded?.isTemporary).isFalse()
+    }
+
+    @Test
+    fun `a temporary document picked later becomes persistent`() = runTest {
+        val repository = repository()
+        access.persistable = false
+        repository.recordOpening(opening(1))
+        access.persistable = true
+
+        val recorded = repository.recordOpening(opening(1))
+
+        assertThat(recorded?.isTemporary).isFalse()
     }
 
     @Test
@@ -638,8 +700,10 @@ class RoomRecentDocumentsRepositoryTest {
 
     @Test
     fun `removing gives the persisted permission back to the system`() = runTest {
-        val resolver = RuntimeEnvironment.getApplication().contentResolver
-        val repository = repository(ContentResolverDocumentAccess(resolver, StandardTestDispatcher(testScheduler)))
+        val context = RuntimeEnvironment.getApplication()
+        val resolver = context.contentResolver
+        val realAccess = ContentResolverDocumentAccess(context, resolver, StandardTestDispatcher(testScheduler))
+        val repository = repository(realAccess)
         repository.recordOpening(opening(1))
         assertThat(resolver.persistedUriPermissions.map { it.uri.toString() }).containsExactly(uri(1))
 
@@ -650,15 +714,17 @@ class RoomRecentDocumentsRepositoryTest {
 
     @Test
     fun `removing a document whose permission was never persisted does not throw`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
         val refusing =
-            object : ContentResolver(RuntimeEnvironment.getApplication()) {
+            object : ContentResolver(context) {
                 override fun takePersistableUriPermission(uri: Uri, modeFlags: Int): Unit =
                     throw SecurityException("No persistable permission grants found")
 
                 override fun releasePersistableUriPermission(uri: Uri, modeFlags: Int): Unit =
                     throw SecurityException("No permission grants found")
             }
-        val repository = repository(ContentResolverDocumentAccess(refusing, StandardTestDispatcher(testScheduler)))
+        val refusingAccess = ContentResolverDocumentAccess(context, refusing, StandardTestDispatcher(testScheduler))
+        val repository = repository(refusingAccess)
         repository.recordOpening(opening(1))
         repository.recordOpening(opening(2))
 

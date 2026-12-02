@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.myxomatom.lutrin.core.domain.dispatchers.ApplicationScope
 import io.github.myxomatom.lutrin.core.domain.recents.ObserveRecentDocumentsUseCase
+import io.github.myxomatom.lutrin.core.domain.recents.PurgeInaccessibleRecentsUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocument
 import io.github.myxomatom.lutrin.core.domain.recents.RemoveRecentDocumentUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.UpdateThumbnailUseCase
@@ -16,12 +17,15 @@ import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,21 +39,29 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * drawn when the screen shows a row whose thumbnail is missing or older than its last opening
  * (ADR 0015): never while the reader opens the document.
  *
+ * Before the list is first shown, the entries whose temporary access has ended are removed
+ * ([purgeInaccessibleRecents], ADR 0015 amended): silently, so that a document received from
+ * another app that can no longer be opened never shows up. The list is not shown (the screen
+ * stays in its loading state) until this is done, which takes a few milliseconds.
+ *
  * « Retirer des récents » hides the row at once and offers « Annuler » ([pendingRemoval]); the
  * entry, its permission and its thumbnail are removed only when the offer ends without undo
  * (ADR 0016): a released permission could not be taken back. The removal then runs in
  * [applicationScope], so that leaving the screen never stops it half-way.
  *
  * @param observeRecentDocuments reads the recent list.
+ * @param purgeInaccessibleRecents removes the entries that can no longer be opened.
  * @param updateThumbnail draws a missing thumbnail.
  * @param removeRecentDocument removes an entry once its removal is confirmed.
  * @param thumbnailLoader decodes thumbnail files off the main thread.
  * @param clock today's date and time zone, to write the opening dates.
  * @param applicationScope where confirmed removals run; it outlives the screen.
  */
+@Suppress("LongParameterList") // Use cases and collaborators injected by Hilt.
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     observeRecentDocuments: ObserveRecentDocumentsUseCase,
+    purgeInaccessibleRecents: PurgeInaccessibleRecentsUseCase,
     private val updateThumbnail: UpdateThumbnailUseCase,
     private val removeRecentDocument: RemoveRecentDocumentUseCase,
     private val thumbnailLoader: ThumbnailLoader,
@@ -78,7 +90,9 @@ class LibraryViewModel @Inject constructor(
 
     /** Current state of the screen. */
     val uiState: StateFlow<LibraryUiState> =
-        combine(observeRecentDocuments(), hidden) { list, removed -> state(list, removed) }
+        combine(purgedRecents(observeRecentDocuments, purgeInaccessibleRecents), hidden) { list, removed ->
+            state(list, removed)
+        }
             .catch { emit(LibraryUiState.Error) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState.Loading)
 
@@ -142,6 +156,15 @@ class LibraryViewModel @Inject constructor(
     override fun onCleared() {
         // The activity is going away for good: a removal not undone by now is confirmed.
         pending.value?.let(::onConfirmRemoval)
+    }
+
+    /** The recent list, once the entries that can no longer be opened are gone. */
+    private fun purgedRecents(
+        observe: ObserveRecentDocumentsUseCase,
+        purge: PurgeInaccessibleRecentsUseCase,
+    ): Flow<List<RecentDocument>> = flow {
+        purge()
+        emitAll(observe())
     }
 
     private fun state(list: List<RecentDocument>, removed: Set<PendingRemoval>): LibraryUiState {
