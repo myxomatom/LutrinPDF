@@ -226,6 +226,34 @@ ce qui suit est ce qu'ils ne voient pas.
       `not_a_pdf.pdf`) : message d'erreur V8, aucun plantage, « Retirer des récents » proposé pour un
       document de la liste.
 
+### 2.10 Récents : les documents à accès temporaire disparaissent (ADR 0015 amendé)
+
+À faire sur un vrai téléphone : le comportement des autorisations vient du système, que les tests
+JVM ne reproduisent pas. Noter l'appareil et la version d'Android.
+
+- [ ] **Pièce jointe** : depuis une messagerie (ou « Fichiers » : appui long sur un PDF reçu,
+      « Ouvrir avec », Lutrin), ouvrir un PDF dans Lutrin : il s'affiche, tourner une page ;
+- [ ] pendant la lecture, revenir à la bibliothèque (retour) : la ligne du document est dans la
+      liste, **encore là** après avoir laissé l'application en arrière-plan quelques minutes ;
+- [ ] **fermer l'application** (la retirer des applications récentes), puis la rouvrir par son
+      icône : **la ligne a disparu**, sans message ; aucune vignette orpheline (la liste est vide
+      ou ne garde que les documents choisis dans le sélecteur) ;
+- [ ] rouvrir la même pièce jointe depuis la messagerie : elle s'ouvre, **à la première page** (page
+      et rotation ont été oubliées avec l'entrée) ;
+- [ ] **tuer le processus sans fermer la tâche** (`adb shell am kill io.github.myxomatom.lutrin`
+      pendant que le document reçu est affiché, puis revenir par les applications récentes) : le
+      lecteur rouvre le document, et en revenant à la bibliothèque la ligne **est toujours là**
+      (l'accès de la tâche vaut encore) ;
+- [ ] **document choisi par la bibliothèque** (« Ouvrir un fichier », sélecteur) : après avoir fermé
+      l'application puis l'avoir rouverte, la ligne **reste**, avec sa page et sa rotation ;
+- [ ] ce même document, **supprimé ou déplacé** depuis « Fichiers » : la ligne reste, l'ouvrir
+      affiche l'écran d'erreur V8 avec « Retirer des récents » (comportement inchangé, ADR 0016) ;
+- [ ] **mise à jour depuis la version précédente** avec des lignes mortes dans la liste (pièces jointes
+      ouvertes avant la mise à jour) : au premier affichage de la bibliothèque, elles disparaissent ;
+      celles des documents choisis dans le sélecteur restent (migration Room 3 → 4, aucune perte) ;
+- [ ] `adb shell dumpsys package io.github.myxomatom.lutrin | grep -i "uri"` avant et après : le
+      nombre d'autorisations persistantes ne dépasse pas le nombre de documents choisis.
+
 ## 3. Benchmarks et Baseline Profile à relancer
 
 Le lot de clôture n'a touché ni le Baseline Profile ni les benchmarks. M5 a ajouté du travail dans le

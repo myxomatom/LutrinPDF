@@ -1,7 +1,7 @@
 # Reprendre le développement
 
 > Point d'entrée d'une nouvelle session (personne ou agent). Mis à jour à la fin de chaque
-> session de travail. **Dernière mise à jour : 2026-11-27 (lot de clôture de M5).**
+> session de travail. **Dernière mise à jour : 2026-12-02 (récents : retrait automatique des documents inaccessibles).**
 > L'état détaillé par jalon et par vue est dans [`ROADMAP.md` §0](../ROADMAP.md) ; ce fichier dit
 > où on en est, ce qui reste à faire en premier, et les pièges déjà rencontrés.
 
@@ -128,6 +128,16 @@ permission réseau.
 
 ## 2 bis. Essais sur appareil de M5
 
+**Récents à accès temporaire (branche `fix/recents-purge-inaccessible`, ADR 0015 amendé, schéma Room
+4)** : un document reçu par « Ouvrir avec » ou en pièce jointe est ajouté aux récents puis retiré
+tout seul, sans message, dès que le système ne l'accorde plus (nettoyage avant l'affichage de la
+liste, `PurgeInaccessibleRecentsUseCase`) ; un document choisi par le sélecteur n'est jamais retiré
+ainsi. Essai sur appareil à faire (liste complète en §2.10 de `verification-appareil-m5.md`) :
+ouvrir une pièce jointe, fermer l'application, la rouvrir : la ligne a disparu ; un document choisi
+par la bibliothèque reste ; tuer le processus sans fermer la tâche ne retire pas la ligne. Le futur
+lot « copie locale des documents reçus » s'appuie sur `RecentDocument.isTemporary` et la colonne
+`access_grant` (aucune copie n'est faite aujourd'hui).
+
 **Toute la liste est dans [`verification-appareil-m5.md`](verification-appareil-m5.md)** (écrite le
 2026-11-27 en reprenant les essais des lots 1 à 5, de la page endommagée de la PR #52, de E4, plus
 l'accessibilité et les langues, les tests instrumentés à lancer et les benchmarks à relancer). C'est
@@ -170,6 +180,10 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
     limite : `String` immuable imposée par MuPDF), dialogue hors de l'autofill ; un document
     ouvert avec son mot de passe entre dans les récents avec un cadenas et sans vignette
     (schéma Room 2, amende l'ADR 0015 §10) ;
+  - **ADR 0015 amendé le 2026-12-02** : une entrée reçue avec un accès temporaire est marquée
+    (`access_grant`, schéma Room 4) et retirée par `purgeInaccessible()` avant l'affichage de la
+    bibliothèque quand le système n'accorde plus l'URI (l'accès temporaire est tenu par la tâche
+    et non par le processus, d'où `checkUriPermission` et non « au démarrage du processus ») ;
   - **ADR 0011** : mode page par page (préférence globale, choisie dans V6), pas de changement
     de page tant que la page est zoomée, pages toujours de gauche à droite.
 - Fermeture d'un document : un échec natif est intercepté et signalé, jamais relancé (point 15).
@@ -288,6 +302,10 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
   « fichier introuvable ». Il est donc **en Java** (`src/androidTest/java`) : ne pas le
   réécrire en Kotlin. Son autorité ne doit pas commencer par le paquet de l'application (ADR 0014).
 - **Tests et récents** (ADR 0015) :
+  - dans `RoomRecentDocumentsRepositoryTest`, une entrée « d'un processus précédent » s'insère par
+    le DAO (`insert(...)`) : le dépôt ne l'a pas ouverte, donc elle n'est pas protégée par
+    l'ensemble des URI ouvertes depuis le démarrage ; ouvrir par `recordOpening` la protège
+    toujours du nettoyage, quoi que dise `FakeAccess.granted` ;
   - `FakePdfEngine.openedSources` compte aussi les ouvertures faites pour dessiner une vignette,
     déclenchées par la bibliothèque quand elle montre une ligne sans vignette à jour ; un test qui
     compte les ouvertures ne doit pas afficher une telle ligne ;

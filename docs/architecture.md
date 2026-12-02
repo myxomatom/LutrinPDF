@@ -202,6 +202,11 @@ flowchart LR
 - Table `recent_documents` (schéma exporté dans `core/data/schemas/`), au plus 50 entrées ;
   une entrée qui sort (éviction au-delà de 50, retrait, vidage : un seul chemin dans le dépôt)
   rend sa permission persistante, supprime sa vignette et perd sa page (ADR 0016).
+- Entrée à accès temporaire (colonne `access_grant`, ADR 0015 amendé) : `LibraryViewModel` appelle
+  `PurgeInaccessibleRecentsUseCase` avant d'émettre la liste ; le dépôt retire, par le même chemin,
+  les entrées non persistantes que le système n'accorde plus (`checkUriPermission`, sans appeler
+  le fournisseur) et qui n'ont pas été ouvertes depuis le démarrage du processus. Un document à
+  permission persistante n'est jamais retiré ainsi.
 - Retrait depuis la bibliothèque : la ligne est masquée aussitôt, le retrait effectif attend la
   fin du message « Annuler » et s'exécute dans la portée d'application ; il est ignoré si le
   document a été rouvert entre-temps. Depuis V8 et les paramètres, le retrait est immédiat
