@@ -11,9 +11,11 @@ import io.github.myxomatom.lutrin.core.domain.recents.documentIdFor
 import java.time.Clock
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -31,6 +33,12 @@ import kotlinx.coroutines.withContext
  * renderer could not open it without its password, which is never stored, and its picture would
  * show what the password protects. A thumbnail drawn before the document became protected is
  * deleted at its next opening.
+ *
+ * An entry whose read access is temporary ([AccessGrant.TEMPORARY]: most « Ouvrir avec » and
+ * « Partager ») is removed by [purgeInaccessible] once the system no longer grants it, which
+ * [DocumentAccess.isGranted] tells without touching the provider. The kind of access is stored
+ * with the entry, so that the code that will copy such documents locally knows which ones to
+ * take (ADR 0015 amended).
  *
  * A singleton: thumbnails are drawn one at a time, under a single lock, so that the reader and
  * the library never draw the same one twice at once. Removals take the same lock, so that a
@@ -59,6 +67,13 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
 ) : RecentDocumentsRepository {
     private val thumbnailLock = Mutex()
 
+    /**
+     * URIs opened since the process started: whatever the system says, they are not purged. A
+     * grant given to the activity that opened them is still valid, and a wrong "no" would remove
+     * the document the user is reading.
+     */
+    private val openedInThisProcess: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     override val recentDocuments: Flow<List<RecentDocument>> =
         dao.observeAll().map { entries -> entries.map { it.toDomain() } }.flowOn(ioDispatcher)
 
@@ -67,8 +82,10 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
     }
 
     override suspend fun recordOpening(opening: DocumentOpening): RecentDocument? = withContext(ioDispatcher) {
+        // Before anything else, so that a purge running now spares this document.
+        openedInThisProcess += opening.uri
         // First, while the grant of the intent or of the picker is still valid.
-        access.keep(opening.uri)
+        val persisted = access.keep(opening.uri)
         val details = access.details(opening.uri)
         val previous = dao.findById(documentIdFor(opening.uri))
         // A protected document keeps no picture of its first page (ADR 0017).
@@ -88,6 +105,7 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
                 isProtected = opening.isProtected,
                 // The rotation chosen for the document survives its reopenings, like its page.
                 rotation = previous?.rotation ?: PageRotation.NONE.degrees,
+                accessGrant = if (persisted) AccessGrant.PERSISTENT else AccessGrant.TEMPORARY,
             )
         try {
             dao.upsert(entry)
@@ -143,6 +161,22 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
         }
     }
 
+    override suspend fun purgeInaccessible(): Int = thumbnailLock.withLock {
+        withContext(ioDispatcher) {
+            try {
+                val persisted = access.persistedUris()
+                val (alive, dead) = dao.findBeyond(0).partition { isAccessible(it, persisted) }
+                alive.forEach { resolveAccessGrant(it, persisted) }
+                // Not cancellable half-way: a row deleted without its thumbnail would leave a file.
+                withContext(NonCancellable) { dead.forEach { release(it) } }
+                dead.size
+            } catch (expected: SQLiteException) {
+                // Database unavailable: nothing is removed, the next display of the library tries again.
+                0
+            }
+        }
+    }
+
     override suspend fun updateThumbnail(documentId: String, onlyIfOutdated: Boolean): Boolean =
         thumbnailLock.withLock {
             withContext(ioDispatcher) {
@@ -167,6 +201,24 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
         if (rendered && !recorded) thumbnails.delete(name)
         if (recorded) entry.thumbnailFile?.takeIf { it != name }?.let(thumbnails::delete)
         return recorded
+    }
+
+    /**
+     * Whether the document of [entry] may still be read: its permission is persisted (kept
+     * whatever happens to the file, ADR 0016), or it was opened in this process, or the system
+     * still grants the access. The cheapest answers come first.
+     */
+    private suspend fun isAccessible(entry: RecentDocumentEntity, persisted: Set<String>): Boolean =
+        entry.accessGrant == AccessGrant.PERSISTENT ||
+            entry.uri in persisted ||
+            entry.uri in openedInThisProcess ||
+            access.isGranted(entry.uri)
+
+    /** Stores the kind of access of an entry of schema 3 or older that is staying in the list. */
+    private suspend fun resolveAccessGrant(entry: RecentDocumentEntity, persisted: Set<String>) {
+        if (entry.accessGrant != AccessGrant.UNKNOWN) return
+        val grant = if (entry.uri in persisted) AccessGrant.PERSISTENT else AccessGrant.TEMPORARY
+        dao.resolveAccessGrant(entry.documentId, grant)
     }
 
     /** Whether this entry was opened again after [openedAt]; never when [openedAt] is `null`. */
@@ -199,6 +251,7 @@ internal class RoomRecentDocumentsRepository @Inject constructor(
             ?.let(Instant::ofEpochMilli),
         isProtected = isProtected,
         rotation = PageRotation.fromDegrees(rotation),
+        isTemporary = accessGrant == AccessGrant.TEMPORARY,
     )
 }
 

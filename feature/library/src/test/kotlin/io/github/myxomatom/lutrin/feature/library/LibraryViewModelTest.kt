@@ -10,6 +10,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.recents.DocumentOpening
 import io.github.myxomatom.lutrin.core.domain.recents.ObserveRecentDocumentsUseCase
+import io.github.myxomatom.lutrin.core.domain.recents.PurgeInaccessibleRecentsUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocument
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocumentsRepository
 import io.github.myxomatom.lutrin.core.domain.recents.RemoveRecentDocumentUseCase
@@ -28,9 +29,11 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -58,6 +61,7 @@ class LibraryViewModelTest {
     // The test scope stands for the application scope: advanceUntilIdle runs the removals.
     private fun TestScope.viewModel(repository: RecentDocumentsRepository) = LibraryViewModel(
         ObserveRecentDocumentsUseCase(repository),
+        PurgeInaccessibleRecentsUseCase(repository),
         UpdateThumbnailUseCase(repository),
         RemoveRecentDocumentUseCase(repository),
         ThumbnailLoader(StandardTestDispatcher(testScheduler)),
@@ -135,6 +139,63 @@ class LibraryViewModelTest {
             val content = awaitItem() as LibraryUiState.Content
             assertThat(content.documents.single().name).isEqualTo("Contrat")
         }
+    }
+
+    @Test
+    fun `entries whose temporary access ended never show up`() = runTest(dispatcher) {
+        val dead = document(1).copy(isTemporary = true)
+        val alive = document(2).copy(isTemporary = true)
+        val picked = document(3)
+        val repository = FakeRecentDocumentsRepository(listOf(dead, alive, picked))
+        repository.inaccessibleUris += setOf(dead.uri, picked.uri)
+
+        viewModel(repository).uiState.test {
+            assertThat(awaitItem()).isEqualTo(LibraryUiState.Loading)
+            val content = awaitItem() as LibraryUiState.Content
+            assertThat(content.documents.map { it.uri }).containsExactly(alive.uri, picked.uri).inOrder()
+        }
+        assertThat(repository.recentDocuments.value.map { it.uri }).containsExactly(alive.uri, picked.uri)
+    }
+
+    @Test
+    fun `the list is purged before it is read, each time the screen starts showing it`() = runTest(dispatcher) {
+        val events = mutableListOf<String>()
+        val fake = FakeRecentDocumentsRepository(listOf(document(1)))
+        val spy =
+            object : RecentDocumentsRepository by fake {
+                override val recentDocuments: Flow<List<RecentDocument>> =
+                    flow {
+                        events += "read"
+                        emitAll(fake.recentDocuments)
+                    }
+
+                override suspend fun purgeInaccessible(): Int {
+                    events += "purge"
+                    return fake.purgeInaccessible()
+                }
+            }
+        val viewModel = viewModel(spy)
+
+        viewModel.uiState.test { skipItems(2) }
+        // Longer than the time the list keeps being observed after the screen stops.
+        advanceTimeBy(6_000)
+        viewModel.uiState.test {
+            skipItems(1)
+            advanceUntilIdle()
+        }
+
+        assertThat(events).containsExactly("purge", "read", "purge", "read").inOrder()
+    }
+
+    @Test
+    fun `a purge that removes nothing leaves the empty state alone`() = runTest(dispatcher) {
+        val repository = FakeRecentDocumentsRepository()
+
+        viewModel(repository).uiState.test {
+            skipItems(1)
+            assertThat(awaitItem()).isEqualTo(LibraryUiState.Empty)
+        }
+        assertThat(repository.purgeCount).isEqualTo(1)
     }
 
     @Test

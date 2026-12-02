@@ -15,6 +15,10 @@ class ContentResolverDocumentInfoResolverTest {
 
         override suspend fun keep(uri: String): Boolean = false
 
+        override suspend fun persistedUris(): Set<String> = emptySet()
+
+        override suspend fun isGranted(uri: String): Boolean = false
+
         override suspend fun release(uri: String) = Unit
     }
 

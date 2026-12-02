@@ -184,6 +184,38 @@ class RecentDocumentDaoTest {
         assertThat(changed).isEqualTo(0)
         assertThat(dao.findById("a")?.thumbnailFile).isNull()
     }
+
+    @Test
+    fun `an entry has no known access until one is stored`() = runTest {
+        val dao = dao()
+        dao.upsert(entity("a"))
+
+        assertThat(dao.findById("a")?.accessGrant).isEqualTo(AccessGrant.UNKNOWN)
+    }
+
+    @Test
+    fun `the kind of access of an entry is stored once and never overwritten`() = runTest {
+        val dao = dao()
+        dao.upsert(entity("a"))
+        dao.upsert(entity("b").copy(accessGrant = AccessGrant.TEMPORARY))
+
+        assertThat(dao.resolveAccessGrant("a", AccessGrant.PERSISTENT)).isEqualTo(1)
+        assertThat(dao.resolveAccessGrant("a", AccessGrant.TEMPORARY)).isEqualTo(0)
+        assertThat(dao.resolveAccessGrant("b", AccessGrant.PERSISTENT)).isEqualTo(0)
+        assertThat(dao.resolveAccessGrant("missing", AccessGrant.PERSISTENT)).isEqualTo(0)
+
+        assertThat(dao.findById("a")?.accessGrant).isEqualTo(AccessGrant.PERSISTENT)
+        assertThat(dao.findById("b")?.accessGrant).isEqualTo(AccessGrant.TEMPORARY)
+    }
+
+    @Test
+    fun `access grants are stored as their codes and an unknown code reads as unknown`() {
+        val converter = AccessGrantConverter()
+
+        assertThat(AccessGrant.entries.map { converter.toCode(it) }).containsExactly(0, 1, 2).inOrder()
+        AccessGrant.entries.forEach { assertThat(converter.fromCode(converter.toCode(it))).isEqualTo(it) }
+        assertThat(converter.fromCode(99)).isEqualTo(AccessGrant.UNKNOWN)
+    }
 }
 
 /** An in-memory database whose queries run on the test scheduler. */
