@@ -3,6 +3,7 @@ package io.github.myxomatom.lutrin.core.data.di
 
 import android.content.ContentResolver
 import android.content.Context
+import android.os.storage.StorageManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -155,9 +156,16 @@ internal abstract class DataModule {
                 partial = File(context.cacheDir, PARTIAL_COPIES_DIRECTORY),
             )
 
-        /** The free space of the file system, as the system reports it to the app. */
+        /**
+         * The space the app may still write next to a directory, as `StorageManager` reports it:
+         * unlike `File.usableSpace`, it counts the cached data the system would clear for the app.
+         */
         @Provides
-        fun provideFreeSpace(): FreeSpace = FreeSpace { it.usableSpace }
+        fun provideFreeSpace(@ApplicationContext context: Context): FreeSpace {
+            val storage = context.getSystemService(StorageManager::class.java)
+            // The store passes an existing directory, as getUuidForPath requires.
+            return FreeSpace { directory -> storage.getAllocatableBytes(storage.getUuidForPath(directory)) }
+        }
 
         /** The app's content resolver, to query the providers of documents sent by other apps. */
         @Provides

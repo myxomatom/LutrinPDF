@@ -95,7 +95,9 @@ calcul. SHA-256 est sans collision connue (MD5 en a de fabriquées à volonté),
    la règle de l'ADR 0015 amendé.
 5. **Espace disque** : une copie laisse toujours **64 Mio libres** (`SPACE_RESERVE_BYTES`). Si le
    fournisseur donne la taille, une copie qui ne tient pas est refusée avant toute lecture ; sinon
-   l'espace libre est vérifié à chaque Mio écrit. Un manque de place arrête la copie
+   l'espace libre est vérifié à chaque Mio écrit. L'espace libre est celui que
+   `StorageManager.getAllocatableBytes` accorde à l'appli (il compte le cache que le système
+   libérerait pour elle), et non `File.usableSpace`. Un manque de place arrête la copie
    (`NotEnoughSpace`) sans laisser de fichier.
 6. **Base de données, schéma 5** : colonnes `local_copy_sha256`, `local_copy_uri`, `local_copy_size`
    (nulles sans copie) et un index sur l'empreinte ; migration automatique 4 → 5, testée. Le genre
