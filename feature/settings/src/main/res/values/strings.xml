@@ -41,6 +41,25 @@
     </plurals>
     <string name="settings_clear_recents_confirm">Clear</string>
     <string name="settings_clear_recents_cancel">Cancel</string>
+    <!-- Local copy of documents received with a temporary access (ADR 0033). -->
+    <string name="settings_local_copy">Keep a copy of received documents</string>
+    <string name="settings_local_copy_summary">Documents opened from another app with a temporary access stay readable from the recent documents. Off: nothing is copied.</string>
+    <string name="settings_local_copy_folder_lost">The chosen folder can no longer be reached. New copies go to the app storage.</string>
+    <string name="settings_local_copy_location">Location of the copies</string>
+    <string name="settings_local_copy_location_private">App storage (private)</string>
+    <string name="settings_local_copy_location_folder">Folder: %1$s</string>
+    <string name="settings_local_copy_location_folder_unnamed">Chosen folder</string>
+    <string name="settings_local_copy_location_private_summary">Only Lutrin can read these copies. Never backed up.</string>
+    <string name="settings_local_copy_location_pick">Choose a folder…</string>
+    <string name="settings_local_copy_location_pick_summary">Other apps that can open this folder will see the copies.</string>
+    <string name="settings_local_copy_location_cancel">Cancel</string>
+    <string name="settings_local_copy_delete">Delete the copies</string>
+    <string name="settings_local_copy_size">%1$s used</string>
+    <string name="settings_local_copy_none">No copy</string>
+    <string name="settings_local_copy_delete_title">Delete the copies?</string>
+    <string name="settings_local_copy_delete_message">Every local copy is deleted (%1$s). Documents whose original access has ended leave the recent documents. The original files are not touched.</string>
+    <string name="settings_local_copy_delete_confirm">Delete</string>
+    <string name="settings_local_copy_delete_cancel">Cancel</string>
     <!-- Opens the About screen (E4, ADR 0030). -->
     <string name="settings_about">About and licences</string>
 </resources>

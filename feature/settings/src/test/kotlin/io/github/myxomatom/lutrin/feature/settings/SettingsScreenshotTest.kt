@@ -39,6 +39,7 @@ class SettingsScreenshotTest {
         ignoreDocumentRestrictions: Boolean = false,
         appTheme: AppTheme = AppTheme.SYSTEM,
         followDarkTheme: Boolean = false,
+        localCopy: LocalCopyUiState = LocalCopyUiState(),
     ) {
         composeRule.setContent {
             LutrinTheme(darkTheme = darkTheme, dynamicColor = false) {
@@ -51,6 +52,7 @@ class SettingsScreenshotTest {
                         appTheme = appTheme,
                         followDarkTheme = followDarkTheme,
                         appLanguage = AppLanguage.SYSTEM,
+                        localCopy = localCopy,
                     ),
                     dynamicColorSupported = true,
                     onDynamicColorChange = {},
@@ -141,8 +143,45 @@ class SettingsScreenshotTest {
     @Config(qualifiers = "+fr")
     fun clearRecentsFrench() = captureClear("settings_clear_recents_light_fr", CLEAR_FR)
 
+    /**
+     * The rows of the local copy (ADR 0033), scrolled to « Supprimer les copies »: the option on,
+     * a folder chosen, copies taking room; or a lost folder, back to the private storage.
+     */
+    private fun captureLocalCopy(name: String, label: String, darkTheme: Boolean = false, lost: Boolean = false) {
+        val copies =
+            if (lost) {
+                LocalCopyUiState(enabled = true, folderLost = true, sizeBytes = COPIES_SIZE)
+            } else {
+                LocalCopyUiState(enabled = true, folderName = "Lutrin", usesFolder = true, sizeBytes = COPIES_SIZE)
+            }
+        show(recentCount = RECENT_COUNT, darkTheme = darkTheme, localCopy = copies)
+        composeRule.onNodeWithText(label).performScrollTo()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    @Test
+    fun localCopy() = captureLocalCopy("settings_local_copy_light", DELETE_COPIES_EN)
+
+    @Test
+    fun localCopyDark() = captureLocalCopy("settings_local_copy_dark", DELETE_COPIES_EN, darkTheme = true)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun localCopyLargeFont() = captureLocalCopy("settings_local_copy_light_font200", DELETE_COPIES_EN)
+
+    @Test
+    @Config(qualifiers = "+fr")
+    fun localCopyFrench() = captureLocalCopy("settings_local_copy_light_fr", DELETE_COPIES_FR)
+
+    @Test
+    fun localCopyFolderLost() = captureLocalCopy("settings_local_copy_lost_light", DELETE_COPIES_EN, lost = true)
+
     private companion object {
         const val RECENT_COUNT = 6
+        const val COPIES_SIZE = 12_345_678L
+        const val DELETE_COPIES_EN = "Delete the copies"
+        const val DELETE_COPIES_FR = "Supprimer les copies"
         const val CLEAR_EN = "Clear recent documents"
         const val CLEAR_FR = "Vider les récents"
         const val KEEP_ON_EN = "Keep the screen on"

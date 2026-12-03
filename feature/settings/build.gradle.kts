@@ -14,6 +14,8 @@ roborazzi {
 }
 
 dependencies {
+    // The folder picker of the local copies (ACTION_OPEN_DOCUMENT_TREE, ADR 0033).
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)

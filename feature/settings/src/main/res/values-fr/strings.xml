@@ -37,6 +37,25 @@
     </plurals>
     <string name="settings_clear_recents_confirm">Vider</string>
     <string name="settings_clear_recents_cancel">Annuler</string>
+    <!-- Local copy of documents received with a temporary access (ADR 0033). -->
+    <string name="settings_local_copy">Garder une copie des documents reçus</string>
+    <string name="settings_local_copy_summary">Les documents ouverts depuis une autre application avec un accès temporaire restent lisibles depuis les récents. Désactivé : rien n’est copié.</string>
+    <string name="settings_local_copy_folder_lost">Le dossier choisi n’est plus accessible. Les nouvelles copies vont dans le stockage de l’application.</string>
+    <string name="settings_local_copy_location">Emplacement des copies</string>
+    <string name="settings_local_copy_location_private">Stockage de l’application (privé)</string>
+    <string name="settings_local_copy_location_folder">Dossier : %1$s</string>
+    <string name="settings_local_copy_location_folder_unnamed">Dossier choisi</string>
+    <string name="settings_local_copy_location_private_summary">Seul Lutrin peut lire ces copies. Jamais sauvegardées.</string>
+    <string name="settings_local_copy_location_pick">Choisir un dossier…</string>
+    <string name="settings_local_copy_location_pick_summary">Les applications qui ont accès à ce dossier verront les copies.</string>
+    <string name="settings_local_copy_location_cancel">Annuler</string>
+    <string name="settings_local_copy_delete">Supprimer les copies</string>
+    <string name="settings_local_copy_size">%1$s occupés</string>
+    <string name="settings_local_copy_none">Aucune copie</string>
+    <string name="settings_local_copy_delete_title">Supprimer les copies ?</string>
+    <string name="settings_local_copy_delete_message">Toutes les copies locales sont supprimées (%1$s). Les documents dont l’accès d’origine a pris fin sont retirés des récents. Les fichiers d’origine ne sont pas touchés.</string>
+    <string name="settings_local_copy_delete_confirm">Supprimer</string>
+    <string name="settings_local_copy_delete_cancel">Annuler</string>
     <!-- Opens the About screen (E4, ADR 0030). -->
     <string name="settings_about">À propos et licences</string>
 </resources>
