@@ -161,3 +161,17 @@ class PurgeInaccessibleRecentsUseCase @Inject constructor(private val repository
     /** @return the number of entries removed. */
     suspend operator fun invoke(): Int = repository.purgeInaccessible()
 }
+
+/**
+ * Where the reader reads a document from (ADR 0033): its local copy when it has one, otherwise
+ * the URI it was opened with.
+ *
+ * @param repository where the recent documents are stored.
+ */
+class GetReadableUriUseCase @Inject constructor(private val repository: RecentDocumentsRepository) {
+    /**
+     * @param uri the URI the document is known by in the recent list.
+     * @return the URI to open.
+     */
+    suspend operator fun invoke(uri: String): String = repository.readableUri(uri)
+}

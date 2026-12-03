@@ -21,7 +21,7 @@ par un nouvel ADR. Dans les deux cas, l'ADR d'origine renvoie à ce qui le modif
 | [0012](0012-benchmark-et-baseline-profile.md) | Module `:benchmark`, ouverture d'un document sans sélecteur, Baseline Profile | Accepté |
 | [0013](0013-build-sous-windows.md) | Build sous Windows : ressources de MuPDF générées par Gradle, tests JVM du moteur sous Linux seulement | Accepté |
 | [0014](0014-ouvrir-avec-et-partage-entrant.md) | « Ouvrir avec » et partage entrant : routage des intents, mode de lancement, validation des URI | Accepté |
-| [0015](0015-recents-et-reprise-de-lecture.md) | Récents (Room), `documentId`, permissions persistées, vignettes, reprise de la dernière page ; amendé : une entrée reçue avec un accès temporaire est marquée (schéma Room 4) et retirée d'elle-même quand le système ne l'accorde plus, un document persistant jamais | Accepté, amendé |
+| [0015](0015-recents-et-reprise-de-lecture.md) | Récents (Room), `documentId`, permissions persistées, vignettes, reprise de la dernière page ; amendé : une entrée reçue avec un accès temporaire est marquée (schéma Room 4) et retirée d'elle-même quand le système ne l'accorde plus, un document persistant jamais ; copie locale facultative : ADR 0033 | Accepté, amendé |
 | [0016](0016-retirer-et-vider-les-recents.md) | Retirer un document des récents (menu de ligne avec annulation, V8) et vider les récents (E3) | Accepté |
 | [0017](0017-mot-de-passe-des-documents-proteges.md) | Mot de passe des documents protégés (V4) : dialogue, mot de passe jamais gardé, récents protégés (schéma 2) | Accepté |
 | [0018](0018-nouveau-design-visuel.md) | Nouveau design visuel (E1, E2, E9) : titres en Fraunces, accent chaud, carte de reprise, barre flottante, aperçu optionnel du curseur | Accepté |
@@ -39,6 +39,7 @@ par un nouvel ADR. Dans les deux cas, l'ADR d'origine renvoie à ce qui le modif
 | [0030](0030-ecran-a-propos-et-licences.md) | Écran « À propos et licences » (E4) : module `feature:about`, licence GPL distribuée sous AGPL, liste générée par AboutLibraries (hors ligne) complétée à la main pour MuPDF, ses bibliothèques natives et les polices, lien source confirmé, confidentialité locale | Accepté |
 | [0031](0031-page-illisible.md) | Page illisible dans un document qui s'ouvre : taille de repli (page précédente ou A4), message « Page endommagée » mis à l'échelle de la page, aperçu vierge, rendu par type scellé `RenderResult`, erreur V8 si aucune page ne se lit | Accepté |
 | [0032](0032-rotation-de-l-affichage.md) | Rotation de l'affichage (F27) : `PageRotation` et `RenderOptions.rotation`, matrice de MuPDF, conversion écran ↔ document dans `PageFrames`, icône « Tourner » avec repli dans ⋮, rotation par document (schéma Room 3), impression, partage et vignettes droits | Accepté |
+| [0033](0033-copie-locale-des-documents-recus.md) | Copie locale, en option désactivée par défaut, des documents reçus avec un accès temporaire : copie octet par octet avec SHA-256 en un passage, dédoublonnage et compteur de références, stockage privé servi par un `FileProvider` ou dossier choisi (retour au privé s'il disparaît), colonnes dédiées (schéma Room 5) et genre d'accès 3, « Supprimer les copies » qui rend les entrées temporaires, 512 Mio au plus | Accepté |
 
 ADR attendus (voir `SPEC.md`, `ROADMAP.md` et [`../open-questions.md`](../open-questions.md)) :
 

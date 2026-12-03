@@ -36,7 +36,7 @@ Principes non négociables :
 | F08 | Sélection et copie | Sélection de texte par appui long, copie dans le presse-papier. |
 | F09 | Liens | Liens internes (navigation dans le document). Liens externes : ouverture via intent système après confirmation (l'app elle-même n'accède pas au réseau). |
 | F10 | PDF protégés | Saisie du mot de passe pour les PDF chiffrés. Le mot de passe n'est jamais stocké. |
-| F11 | Fichiers récents | Liste des documents récents (URI persistés via `takePersistableUriPermission`), avec vignette, possibilité de retirer un élément ou de vider la liste. Un document reçu avec un accès temporaire (« Ouvrir avec », pièce jointe) y reste tant que le système accorde l'accès, puis en est retiré automatiquement et sans message ; un document dont la permission est persistante n'est jamais retiré ainsi (ADR 0015, amendé). |
+| F11 | Fichiers récents | Liste des documents récents (URI persistés via `takePersistableUriPermission`), avec vignette, possibilité de retirer un élément ou de vider la liste. Un document reçu avec un accès temporaire (« Ouvrir avec », pièce jointe) y reste tant que le système accorde l'accès, puis en est retiré automatiquement et sans message ; un document dont la permission est persistante n'est jamais retiré ainsi (ADR 0015, amendé). En option (Paramètres, **désactivée par défaut**), un tel document est copié tel quel après son ouverture, dans le stockage privé de l'application ou un dossier choisi par l'utilisateur, et reste alors dans les récents tant que sa copie existe ; un contenu identique (même SHA-256) n'est copié qu'une fois, la copie est supprimée avec la dernière entrée qui l'utilise, « Supprimer les copies » les supprime toutes (ADR 0033). |
 | F12 | Reprise de lecture | Mémorisation de la dernière page par document. Le zoom n'est pas mémorisé (décision du mainteneur du 2026-11-25 : jugé inutile). |
 | F13 | Thèmes | Clair, sombre, suivre le système. Couleurs dynamiques (Material You, Android 12+) désactivables, activées par défaut (ADR 0010). **Mode nuit du document** (inversion des couleurs du rendu) et mode sépia. Thème choisi dans les paramètres, « Système » par défaut ; couleurs du document choisies dans « Affichage », **couleurs d'origine par défaut, y compris en thème sombre** ; option « Suivre le thème sombre », désactivée par défaut (ADR 0028). |
 | F14 | Plein écran | Mode immersif (barres masquées), réaffichage au tap ; un interrupteur de « Affichage » reflète et pilote cet état, qui n'est pas mémorisé (ADR 0029). |
@@ -227,7 +227,7 @@ Les opérations longues des outils s'exécutent dans un **WorkManager** (ou un s
 1. **Bibliothèque** : liste / grille des récents, bouton « Ouvrir un fichier », état vide explicatif.
 2. **Lecteur** : document, barre supérieure (titre, recherche, menu), barre inférieure (page x / n, curseur), panneau table des matières.
 3. **Recherche** : champ dans la barre supérieure, résultats surlignés, compteur, flèches suivant/précédent.
-4. **Paramètres** : thème, mode nuit du document, mode de défilement, maintien de l'écran allumé, orientation, langue, vider les récents.
+4. **Paramètres** : thème, mode nuit du document, mode de défilement, maintien de l'écran allumé, orientation, langue, vider les récents ; copie locale des documents reçus avec un accès temporaire (désactivée par défaut, avec son explication), emplacement des copies (stockage de l'application ou dossier choisi, message si ce dossier n'est plus accessible), place occupée et « Supprimer les copies » avec confirmation (ADR 0033).
 5. **À propos** : version, licence, lien vers le code source, politique de confidentialité, liste des licences tierces (ADR 0030).
 6. **Outils** : accès à la fusion, à l'extraction et à la conversion ; écran de sélection et d'ordre des fichiers, options, progression, résultat (ouvrir / partager).
 
@@ -237,10 +237,10 @@ Les opérations longues des outils s'exécutent dans un **WorkManager** (ou un s
 
 | Entité | Champs |
 |--------|--------|
-| `RecentDocument` | uri, nom affiché, taille, nombre de pages, date d'ouverture, chemin vignette |
+| `RecentDocument` | uri, nom affiché, taille, nombre de pages, date d'ouverture, chemin vignette, genre d'accès (ADR 0015 amendé), copie locale facultative : SHA-256, URI et taille (ADR 0033) |
 | `ReadingPosition` | uri (ou empreinte du fichier, point ouvert 16), page, rotation de l'affichage (0, 90, 180 ou 270°, F27, ADR 0032) ; le zoom n'est pas mémorisé (F12) ; le décalage dans la page est reporté (ADR 0015) |
 | `Bookmark` (v1.x) | id, documentId, page, libellé, date |
-| Préférences (DataStore) | thème, couleurs dynamiques, aperçu de la page (ADR 0018), ignorer les restrictions du document (ADR 0024, 0026), mode nuit, mode défilement, écran allumé, orientation, dossier de sortie, autorisations assistants |
+| Préférences (DataStore) | thème, couleurs dynamiques, aperçu de la page (ADR 0018), ignorer les restrictions du document (ADR 0024, 0026), copie locale des documents reçus et son dossier (ADR 0033), mode nuit, mode défilement, écran allumé, orientation, dossier de sortie, autorisations assistants |
 | `AssistantAction` (v1.1) | id, fonction, paquet appelant, date, résultat (sans contenu de document) |
 
 Identification d'un document : empreinte (hash) des premiers et derniers Ko + taille, pour retrouver la position même si l'URI change.

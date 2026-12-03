@@ -4,11 +4,14 @@ package io.github.myxomatom.lutrin.core.domain.recents
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.document.DocumentNameResolver
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentNameUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyResult
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -60,6 +63,17 @@ class RecentDocumentsUseCasesTest {
             purgeCount++
             return purgeResult
         }
+
+        /** Copies, keyed by the URI of the entry. */
+        val copies = mutableMapOf<String, String>()
+
+        override suspend fun keepLocalCopy(uri: String, folder: String?): LocalCopyResult = LocalCopyResult.NotNeeded
+
+        override suspend fun readableUri(uri: String): String = copies[uri] ?: uri
+
+        override val localCopiesSize: Flow<Long> = flowOf(0L)
+
+        override suspend fun deleteLocalCopies(): Int = 0
     }
 
     @Test
@@ -307,6 +321,14 @@ class RecentDocumentsUseCasesTest {
     @Test
     fun `the list keeps at most fifty documents`() {
         assertThat(RecentDocument.MAX_COUNT).isEqualTo(50)
+    }
+
+    @Test
+    fun `the readable URI is the one of the local copy when there is one`() = runTest {
+        val repository = InMemoryRecents().apply { copies[URI] = "content://copies/a.pdf" }
+
+        assertThat(GetReadableUriUseCase(repository)(URI)).isEqualTo("content://copies/a.pdf")
+        assertThat(GetReadableUriUseCase(repository)("content://other")).isEqualTo("content://other")
     }
 
     private companion object {

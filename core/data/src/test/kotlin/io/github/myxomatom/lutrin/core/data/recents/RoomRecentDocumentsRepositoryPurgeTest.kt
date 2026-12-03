@@ -73,6 +73,7 @@ class RoomRecentDocumentsRepositoryPurgeTest {
             access = access,
             thumbnails = ThumbnailStore(thumbnailDirectory),
             renderer = { _, _ -> false },
+            copies = FakeLocalCopyStore(folder.root),
             clock = Clock.fixed(Instant.parse("2026-11-09T20:41:00Z"), ZoneOffset.UTC),
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )

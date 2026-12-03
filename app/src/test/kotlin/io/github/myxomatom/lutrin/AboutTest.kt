@@ -134,10 +134,12 @@ class AboutTest {
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("MuPDF"))
         composeRule.onNodeWithText("MuPDF").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
+        // The settings come back where they were left, scrolled down to « About »: the local copy
+        // rows (ADR 0033) push « Appearance » out of a small screen.
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("Appearance").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("About and licences").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Appearance").assertIsDisplayed()
+        composeRule.onNodeWithText("About and licences").assertIsDisplayed()
         assertThat(composeRule.onAllNodesWithText("No data collected").fetchSemanticsNodes()).isEmpty()
     }
 

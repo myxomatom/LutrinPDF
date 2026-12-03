@@ -2,6 +2,8 @@
 package io.github.myxomatom.lutrin.core.testing
 
 import com.google.common.truth.Truth.assertThat
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyResult
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopySettings
 import io.github.myxomatom.lutrin.core.domain.recents.DocumentOpening
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocument
 import kotlinx.coroutines.test.runTest
@@ -114,5 +116,58 @@ class FakeRecentDocumentsRepositoryTest {
         assertThat(repository.recentDocuments.value.map { it.uri })
             .containsExactly("content://files/3", "content://files/1")
         assertThat(repository.purgeCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `a copied entry is read from its copy and survives the purge until the copies are deleted`() = runTest {
+        val repository = FakeRecentDocumentsRepository()
+        repository.temporaryUris += setOf("content://files/1", "content://files/2")
+        (1..3).forEach { repository.recordOpening(opening(it)) }
+        repository.copiesSize.value = 1_024L
+
+        assertThat(repository.keepLocalCopy("content://files/1", folder = null)).isEqualTo(LocalCopyResult.Copied)
+        assertThat(repository.keepLocalCopy("content://files/3", folder = null)).isEqualTo(LocalCopyResult.NotNeeded)
+        repository.inaccessibleUris += setOf("content://files/1", "content://files/2")
+
+        assertThat(repository.readableUri("content://files/1")).startsWith("content://fake.localcopies/")
+        assertThat(repository.readableUri("content://files/3")).isEqualTo("content://files/3")
+        assertThat(repository.purgeInaccessible()).isEqualTo(1)
+        assertThat(repository.findByUri("content://files/1")?.hasLocalCopy).isTrue()
+
+        assertThat(repository.deleteLocalCopies()).isEqualTo(1)
+        assertThat(repository.findByUri("content://files/1")).isNull()
+        assertThat(repository.localCopiesSize.value).isEqualTo(0L)
+        assertThat(repository.copyRequests.map { it.first }).containsExactly("content://files/1", "content://files/3")
+    }
+
+    @Test
+    fun `a failed copy records nothing`() = runTest {
+        val repository = FakeRecentDocumentsRepository()
+        repository.temporaryUris += "content://files/1"
+        repository.recordOpening(opening(1))
+        repository.copyResult = LocalCopyResult.NotEnoughSpace
+
+        assertThat(repository.keepLocalCopy("content://files/1", folder = "content://tree/x"))
+            .isEqualTo(LocalCopyResult.NotEnoughSpace)
+        assertThat(repository.findByUri("content://files/1")?.isTemporary).isTrue()
+    }
+
+    @Test
+    fun `the fakes of the local copy settings and folders behave like the real ones`() = runTest {
+        val settings = FakeLocalCopySettingsRepository()
+        val folders = FakeLocalCopyFolders()
+
+        settings.setEnabled(true)
+        settings.setFolder("content://tree/Lutrin")
+        settings.markFolderLost()
+        assertThat(settings.settings.value).isEqualTo(LocalCopySettings(enabled = true, folderLost = true))
+
+        assertThat(folders.take("content://tree/Lutrin")).isTrue()
+        assertThat(folders.isUsable("content://tree/Lutrin")).isTrue()
+        assertThat(folders.name("content://tree/Lutrin")).isEqualTo("Lutrin")
+        folders.release("content://tree/Lutrin")
+        assertThat(folders.persisted).isEmpty()
+        folders.persistable = false
+        assertThat(folders.take("content://tree/Autre")).isFalse()
     }
 }

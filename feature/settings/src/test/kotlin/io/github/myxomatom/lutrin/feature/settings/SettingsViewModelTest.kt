@@ -3,6 +3,14 @@ package io.github.myxomatom.lutrin.feature.settings
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import io.github.myxomatom.lutrin.core.domain.localcopy.CheckLocalCopyFolderUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.ChooseLocalCopyFolderUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.DeleteLocalCopiesUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.GetLocalCopyFolderNameUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopySettings
+import io.github.myxomatom.lutrin.core.domain.localcopy.ObserveLocalCopiesSizeUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.ObserveLocalCopySettingsUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.SetLocalCopyEnabledUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.ClearRecentDocumentsUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.DocumentOpening
 import io.github.myxomatom.lutrin.core.domain.recents.ObserveRecentDocumentsUseCase
@@ -23,6 +31,8 @@ import io.github.myxomatom.lutrin.core.domain.settings.SetIgnoreDocumentRestrict
 import io.github.myxomatom.lutrin.core.domain.settings.SetKeepScreenOnUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetPagePreviewUseCase
 import io.github.myxomatom.lutrin.core.testing.FakeAppLanguageController
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopyFolders
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopySettingsRepository
 import io.github.myxomatom.lutrin.core.testing.FakeRecentDocumentsRepository
 import io.github.myxomatom.lutrin.core.testing.FakeSettingsRepository
 import java.io.IOException
@@ -57,6 +67,8 @@ class SettingsViewModelTest {
         recents: RecentDocumentsRepository = FakeRecentDocumentsRepository(),
         applicationScope: CoroutineScope = CoroutineScope(UnconfinedTestDispatcher()),
         language: FakeAppLanguageController = FakeAppLanguageController(isSupported = false),
+        copySettings: FakeLocalCopySettingsRepository = FakeLocalCopySettingsRepository(),
+        folders: FakeLocalCopyFolders = FakeLocalCopyFolders(),
     ) = SettingsViewModel(
         ObserveSettingsUseCase(repository),
         SetDynamicColorUseCase(repository),
@@ -70,6 +82,15 @@ class SettingsViewModelTest {
         SetKeepScreenOnUseCase(repository),
         GetAppLanguageUseCase(language),
         SetAppLanguageUseCase(language),
+        LocalCopySettingsController(
+            ObserveLocalCopySettingsUseCase(copySettings),
+            SetLocalCopyEnabledUseCase(copySettings),
+            ChooseLocalCopyFolderUseCase(copySettings, folders),
+            CheckLocalCopyFolderUseCase(copySettings, folders),
+            GetLocalCopyFolderNameUseCase(folders),
+            ObserveLocalCopiesSizeUseCase(recents),
+            DeleteLocalCopiesUseCase(recents),
+        ),
     )
 
     private suspend fun FakeRecentDocumentsRepository.open(vararg ids: Int) = apply {
@@ -298,5 +319,78 @@ class SettingsViewModelTest {
 
         viewModel.onFollowDarkThemeChange(false)
         assertThat(repository.settings.value.documentColors.followDarkTheme).isFalse()
+    }
+
+    @Test
+    fun `the local copy is off and private by default, and the switch stores the choice`() = runTest {
+        val copySettings = FakeLocalCopySettingsRepository()
+        val viewModel = viewModel(FakeSettingsRepository(), copySettings = copySettings)
+
+        viewModel.uiState.test {
+            assertThat(awaitItem().localCopy).isEqualTo(LocalCopyUiState())
+            viewModel.onLocalCopyChange(true)
+            assertThat(awaitItem().localCopy.enabled).isTrue()
+        }
+        assertThat(copySettings.settings.value.enabled).isTrue()
+    }
+
+    @Test
+    fun `a chosen folder is shown by its name, and the private storage can be chosen back`() = runTest {
+        val copySettings = FakeLocalCopySettingsRepository(LocalCopySettings(enabled = true))
+        val folders = FakeLocalCopyFolders()
+        val viewModel = viewModel(FakeSettingsRepository(), copySettings = copySettings, folders = folders)
+
+        viewModel.uiState.test {
+            assertThat(awaitItem().localCopy.usesFolder).isFalse()
+            viewModel.onLocalCopyFolderChosen(FOLDER)
+            assertThat(
+                awaitItem().localCopy,
+            ).isEqualTo(LocalCopyUiState(enabled = true, folderName = "Lutrin", usesFolder = true))
+            viewModel.onLocalCopyFolderChosen(null)
+            assertThat(awaitItem().localCopy).isEqualTo(LocalCopyUiState(enabled = true))
+        }
+        assertThat(folders.released).containsExactly(FOLDER)
+    }
+
+    @Test
+    fun `a folder whose permission cannot be kept leaves the location unchanged`() = runTest {
+        val copySettings = FakeLocalCopySettingsRepository(LocalCopySettings(enabled = true))
+        val folders = FakeLocalCopyFolders().apply { persistable = false }
+        val viewModel = viewModel(FakeSettingsRepository(), copySettings = copySettings, folders = folders)
+
+        viewModel.onLocalCopyFolderChosen(FOLDER)
+
+        assertThat(copySettings.settings.value.folder).isNull()
+        assertThat(viewModel.uiState.value.localCopy.usesFolder).isFalse()
+    }
+
+    @Test
+    fun `a folder that is gone sends the copies back to the private storage and says so`() = runTest {
+        val copySettings = FakeLocalCopySettingsRepository(LocalCopySettings(enabled = true, folder = FOLDER))
+
+        val viewModel = viewModel(FakeSettingsRepository(), copySettings = copySettings)
+
+        viewModel.uiState.test {
+            assertThat(awaitItem().localCopy).isEqualTo(LocalCopyUiState(enabled = true, folderLost = true))
+        }
+        assertThat(copySettings.settings.value).isEqualTo(LocalCopySettings(enabled = true, folderLost = true))
+    }
+
+    @Test
+    fun `shows the room taken by the copies and deletes them in the application scope`() = runTest {
+        val recents = FakeRecentDocumentsRepository().apply { copiesSize.value = 4_096L }
+        val applicationScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val viewModel = viewModel(FakeSettingsRepository(), recents, applicationScope)
+
+        viewModel.uiState.test {
+            assertThat(awaitItem().localCopy.sizeBytes).isEqualTo(4_096L)
+            viewModel.onDeleteLocalCopies()
+            assertThat(awaitItem().localCopy.sizeBytes).isEqualTo(0L)
+        }
+        assertThat(recents.deleteCopiesCount).isEqualTo(1)
+    }
+
+    private companion object {
+        const val FOLDER = "content://com.android.externalstorage.documents/tree/Lutrin"
     }
 }

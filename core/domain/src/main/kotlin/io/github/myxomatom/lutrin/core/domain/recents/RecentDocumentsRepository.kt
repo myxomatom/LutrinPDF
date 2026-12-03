@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.myxomatom.lutrin.core.domain.recents
 
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyResult
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
  * released with it. An entry removed by the user ([remove], [clear]) is released the same way, and
  * so is an entry whose document can no longer be read ([purgeInaccessible]).
  */
+@Suppress("TooManyFunctions") // One function per operation on the list, its positions and its copies.
 interface RecentDocumentsRepository {
     /** The recent documents, most recently opened first; emits again on every change. */
     val recentDocuments: Flow<List<RecentDocument>>
@@ -69,7 +71,7 @@ interface RecentDocumentsRepository {
      * Removes an entry from the list (« Retirer des récents »): its row, with the page saved in
      * it, its persisted read permission and its thumbnail file. The document itself is never
      * touched. A permission that was never persisted and a thumbnail file already gone are not
-     * errors.
+     * errors. Its local copy (ADR 0033) is deleted too, unless another entry uses the same copy.
      *
      * @param documentId the entry.
      * @param openedAt when given, the entry is removed only if it was last opened at this date:
@@ -97,7 +99,44 @@ interface RecentDocumentsRepository {
      * Entries recorded before the kind of access was stored are told apart by the persisted
      * permissions the system lists. Nothing is thrown when the storage is unavailable.
      *
+     * An entry that has a local copy (ADR 0033) stays as long as the file of its copy exists.
+     *
      * @return the number of entries removed; 0 when none was dead or the storage failed.
      */
     suspend fun purgeInaccessible(): Int
+
+    /**
+     * Copies the document of a temporary entry ([RecentDocument.isTemporary]) so that it stays
+     * readable once its temporary access ends (ADR 0033). The bytes are copied as they are, in one
+     * pass that also computes their SHA-256: an encrypted document stays encrypted. When a copy of
+     * the same content already exists, it is reused instead. The copy is written to a temporary
+     * file first and moved into place only once complete; a failure or a cancellation leaves no
+     * partial file. An existing file is never overwritten.
+     *
+     * The entry keeps its URI, name, page, rotation and thumbnail; only where it is read from
+     * changes ([readableUri]).
+     *
+     * @param uri the URI the document was received with, while its access is still granted.
+     * @param folder tree URI of the folder chosen by the user, or `null` for the private storage.
+     * @return what was done; never throws.
+     */
+    suspend fun keepLocalCopy(uri: String, folder: String?): LocalCopyResult
+
+    /**
+     * Where to read the document of [uri] from: the URI of its local copy when the entry has one,
+     * otherwise [uri] itself (also when it is not in the list).
+     */
+    suspend fun readableUri(uri: String): String
+
+    /** Bytes taken by the local copies, each file counted once; emits again on every change. */
+    val localCopiesSize: Flow<Long>
+
+    /**
+     * Deletes every local copy (« Supprimer les copies », ADR 0033). An entry that relied on a copy
+     * becomes temporary again; it then stays only if its temporary access still holds (as
+     * [purgeInaccessible] decides), otherwise it is removed like any dead entry.
+     *
+     * @return the number of entries removed from the list.
+     */
+    suspend fun deleteLocalCopies(): Int
 }

@@ -28,7 +28,10 @@ import java.time.Instant
  *   « Ouvrir avec » and « Partager », ADR 0015 amended): the entry is usable while that access
  *   lasts and is removed from the list afterwards. `false` for a document chosen in the system
  *   picker, whose permission is persisted, and for an entry whose kind of access is not known yet
- *   (entries of before schema version 4, until the library has checked them).
+ *   (entries of before schema version 4, until the library has checked them), and for an entry
+ *   read from its local copy ([hasLocalCopy]).
+ * @property hasLocalCopy whether the document is read from a local copy kept by the app (ADR 0033):
+ *   it was received with a temporary access, and stays in the list as long as the copy exists.
  */
 data class RecentDocument(
     val documentId: String,
@@ -43,6 +46,7 @@ data class RecentDocument(
     val isProtected: Boolean = false,
     val rotation: PageRotation = PageRotation.NONE,
     val isTemporary: Boolean = false,
+    val hasLocalCopy: Boolean = false,
 ) {
     /**
      * Whether the thumbnail has to be drawn (again): it is missing, or older than the last

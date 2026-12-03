@@ -254,7 +254,9 @@ sur appareil est dans `docs/verification-appareil-m5.md` §2.10.*
    Une copie locale d'un document reçu en temporaire pourra remplacer l'URI de l'entrée par celle de
    la copie et lui donner un quatrième genre (code `3`, ajouté à `AccessGrant` sans migration : la
    colonne est un entier) que `isAccessible` traitera comme vivant ; `RecentDocument.isTemporary`
-   dit déjà quelles entrées proposer à la copie.
+   dit déjà quelles entrées proposer à la copie. **Fait par l'ADR 0033** (2026-12-03), avec des
+   colonnes dédiées plutôt que le remplacement de l'URI : l'entrée garde son URI, et la copie, en
+   option désactivée par défaut, est lue tant que son fichier existe.
 
 ### Conséquences
 

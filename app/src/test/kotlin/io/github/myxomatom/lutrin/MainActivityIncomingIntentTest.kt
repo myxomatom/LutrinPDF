@@ -121,8 +121,9 @@ class MainActivityIncomingIntentTest {
     fun `open with shows the document in the reader`() {
         launch(view())
 
-        assertThat(openedUris()).containsExactly(DOCUMENT)
+        // The reader asks the recent list where to read from (ADR 0033), on a real I/O thread.
         assertReaderShows(page = 1)
+        assertThat(openedUris()).containsExactly(DOCUMENT)
     }
 
     @Test
@@ -150,8 +151,8 @@ class MainActivityIncomingIntentTest {
     fun `sharing a PDF shows it in the reader`() {
         launch(send())
 
-        assertThat(openedUris()).containsExactly(DOCUMENT)
         assertReaderShows(page = 1)
+        assertThat(openedUris()).containsExactly(DOCUMENT)
     }
 
     @Test
@@ -172,8 +173,8 @@ class MainActivityIncomingIntentTest {
         this.controller = controller.recreate()
         composeRule.waitForIdle()
 
-        assertThat(openedUris()).containsExactly(DOCUMENT)
         assertReaderShows(page = 1)
+        assertThat(openedUris()).containsExactly(DOCUMENT)
     }
 
     @Test
@@ -181,6 +182,7 @@ class MainActivityIncomingIntentTest {
         val first = FakePdfDocument(List(PAGE_COUNT) { A4 })
         engine.result = Result.success(first)
         val controller = launch(view())
+        assertReaderShows(page = 1)
         engine.result = Result.success(FakePdfDocument(List(PAGE_COUNT) { A4 }))
 
         controller.deliver(view(OTHER_DOCUMENT).putExtra(EXTRA_PAGE, 2))

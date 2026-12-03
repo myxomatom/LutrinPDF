@@ -22,7 +22,10 @@ import io.github.myxomatom.lutrin.core.data.recents.RecentDocumentEntity
  *   of automatic migration;
  * - 4: column `access_grant`, 0 (unknown) for the existing entries: the library tells which of them
  *   are temporary with the permissions the system lists (ADR 0015 amended), by the same kind of
- *   automatic migration.
+ *   automatic migration;
+ * - 5: columns `local_copy_sha256`, `local_copy_uri` and `local_copy_size`, `NULL` (no copy) for the
+ *   existing entries, and an index on the digest (ADR 0033), by the same kind of automatic
+ *   migration. The new kind of access of a copied entry (code 3) needs no migration.
  */
 @Database(
     entities = [RecentDocumentEntity::class],
@@ -32,6 +35,7 @@ import io.github.myxomatom.lutrin.core.data.recents.RecentDocumentEntity
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @TypeConverters(AccessGrantConverter::class)
@@ -45,6 +49,6 @@ internal abstract class LutrinDatabase : RoomDatabase() {
         const val NAME: String = "lutrin.db"
 
         /** Current schema version; the exported schemas and the migration test follow it. */
-        const val VERSION: Int = 4
+        const val VERSION: Int = 5
     }
 }

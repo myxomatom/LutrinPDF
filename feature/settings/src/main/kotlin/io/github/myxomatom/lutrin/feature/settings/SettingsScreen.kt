@@ -2,6 +2,8 @@
 package io.github.myxomatom.lutrin.feature.settings
 
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +51,7 @@ import io.github.myxomatom.lutrin.core.domain.settings.AppTheme
 import io.github.myxomatom.lutrin.core.ui.theme.LutrinTheme
 
 /** Horizontal margin of the settings content (E3 mockup: 24 dp). */
-private val SettingsGutter = 24.dp
+internal val SettingsGutter = 24.dp
 
 /** Space above a section title. */
 private val SectionTitleTop = 16.dp
@@ -76,6 +78,11 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The system folder picker (ADR 0033); a cancelled pick changes nothing.
+    val folderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+            folder?.let { viewModel.onLocalCopyFolderChosen(it.toString()) }
+        }
     SettingsScreen(
         state = state,
         dynamicColorSupported = isDynamicColorSupported,
@@ -90,6 +97,13 @@ fun SettingsRoute(
         onFollowDarkThemeChange = viewModel::onFollowDarkThemeChange,
         onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
         onAppLanguageChange = viewModel::onAppLanguageChange,
+        localCopyActions =
+            LocalCopyActions(
+                onEnabledChange = viewModel::onLocalCopyChange,
+                onPickFolder = { folderPicker.launch(null) },
+                onUsePrivateStorage = { viewModel.onLocalCopyFolderChosen(null) },
+                onDeleteCopies = viewModel::onDeleteLocalCopies,
+            ),
     )
 }
 
@@ -98,8 +112,9 @@ fun SettingsRoute(
  * with the theme of the app, dynamic colours (ADR 0010) and whether documents follow the dark
  * theme (ADR 0028), the « Reading » section with the page preview of the reader's
  * slider (ADR 0018) and the switch that ignores the copy and print restrictions of documents
- * (ADR 0024, ADR 0026), and « Vider les récents » in « Data and privacy », confirmed by a dialog and disabled while
- * the list is empty (ADR 0016); the other settings come with milestone M5.
+ * (ADR 0024, ADR 0026), and « Vider les récents » in « Data and privacy », confirmed by a dialog
+ * and disabled while the list is empty (ADR 0016), followed by the local copy of received
+ * documents (ADR 0033); the other settings come with milestone M5.
  *
  * @param state what to show.
  * @param dynamicColorSupported whether the device can use dynamic colours (Android 12+);
@@ -117,6 +132,7 @@ fun SettingsRoute(
  * @param onKeepScreenOnChange called with the new value of « Garder l'écran allumé » (ADR 0029).
  * @param onAppLanguageChange called with the language chosen for the app (F19, ADR 0029); the row
  *   exists only when [SettingsUiState.appLanguage] is known.
+ * @param localCopyActions what the rows of the local copy of received documents change (ADR 0033).
  */
 @Suppress("LongMethod") // Plain wiring of the state and of one callback per setting.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,6 +151,7 @@ fun SettingsScreen(
     onFollowDarkThemeChange: (Boolean) -> Unit = {},
     onKeepScreenOnChange: (Boolean) -> Unit = {},
     onAppLanguageChange: (AppLanguage) -> Unit = {},
+    localCopyActions: LocalCopyActions = LocalCopyActions(),
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -171,6 +188,7 @@ fun SettingsScreen(
                 onPagePreviewChange = onPagePreviewChange,
                 onIgnoreDocumentRestrictionsChange = onIgnoreDocumentRestrictionsChange,
                 onClearRecents = onClearRecents,
+                localCopyActions = localCopyActions,
                 onOpenAbout = onOpenAbout,
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
             )
@@ -188,6 +206,7 @@ private fun SettingsContent(
     onPagePreviewChange: (Boolean) -> Unit,
     onIgnoreDocumentRestrictionsChange: (Boolean) -> Unit,
     onClearRecents: () -> Unit,
+    localCopyActions: LocalCopyActions,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -216,6 +235,7 @@ private fun SettingsContent(
         HorizontalDivider()
         SectionTitle(stringResource(R.string.settings_section_data))
         ClearRecentsItem(state.recentCount, onClearRecents)
+        LocalCopyItems(state.localCopy, localCopyActions)
         HorizontalDivider()
         AboutItem(onOpenAbout)
     }
@@ -325,7 +345,7 @@ private fun ClearRecentsDialog(recentCount: Int, onConfirm: () -> Unit, onDismis
 }
 
 /** Opacity of a disabled row (Material 3: 38 %). */
-private const val DISABLED_ALPHA = 0.38f
+internal const val DISABLED_ALPHA = 0.38f
 
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
@@ -347,7 +367,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /** A switch row with its description; the whole row toggles it, as one accessible element. */
 @Composable
-private fun SwitchItem(
+internal fun SwitchItem(
     title: String,
     summary: String,
     checked: Boolean,
@@ -367,7 +387,7 @@ private fun SwitchItem(
 }
 
 /** Horizontal padding a Material 3 ListItem already applies on each side. */
-private val LIST_ITEM_INSET = 16.dp
+internal val LIST_ITEM_INSET = 16.dp
 
 @Preview
 @Composable

@@ -255,6 +255,8 @@ class RecentDocumentsTest {
         waitForText("1 other document")
 
         composeRule.onNodeWithContentDescription("Settings").performClick()
+        // The settings are read by DataStore and Room on real I/O threads: wait for their rows.
+        waitForText("Clear recent documents")
         composeRule.onNodeWithText("Clear recent documents").performScrollTo().performClick()
         composeRule.onNodeWithText("Clear").performClick()
 

@@ -3,8 +3,10 @@ package io.github.myxomatom.lutrin.feature.reader
 
 import io.github.myxomatom.lutrin.core.domain.dispatchers.ApplicationScope
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentNameUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.KeepLocalCopyUseCase
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import io.github.myxomatom.lutrin.core.domain.recents.DocumentOpening
+import io.github.myxomatom.lutrin.core.domain.recents.GetReadableUriUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetSavedRotationUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetStartPageUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.IsRecentDocumentUseCase
@@ -40,6 +42,11 @@ import kotlinx.coroutines.launch
  * The rotation of the display (F27, ADR 0032) is kept the same way, at once when it changes: in
  * [applicationScope], once the opening is recorded (so that the recording never overwrites it).
  *
+ * A document received with a temporary access is copied locally once its opening is recorded,
+ * when the user turned the option on (ADR 0033): in [applicationScope], so that the reading never
+ * waits for it and leaving the reader does not cut it short. A document that has a copy is read
+ * from it ([readableUri]), while the recent list keeps knowing it by its URI.
+ *
  * @param getStartPage chooses the first page: explicit, saved, or the first one.
  * @param getSavedRotation the rotation the document was last shown with.
  * @param saveRotation stores the rotation.
@@ -48,6 +55,8 @@ import kotlinx.coroutines.launch
  * @param saveLastPage stores the page.
  * @param isRecentDocument tells whether a document is in the list.
  * @param removeRecentDocument removes a document from the list.
+ * @param getReadableUri where to read a document from: its local copy, or its URI.
+ * @param keepLocalCopy copies a document received with a temporary access, if the user asked for it.
  * @param getDocumentName names a document before it is open (password dialog).
  * @param applicationScope where the last write and the removal run once the reader is gone.
  */
@@ -60,6 +69,8 @@ class ReadingHistory @Inject constructor(
     private val saveLastPage: SaveLastPageUseCase,
     private val isRecentDocument: IsRecentDocumentUseCase,
     private val removeRecentDocument: RemoveRecentDocumentUseCase,
+    private val getReadableUri: GetReadableUriUseCase,
+    private val keepLocalCopy: KeepLocalCopyUseCase,
     private val getDocumentName: GetDocumentNameUseCase,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) {
@@ -94,12 +105,22 @@ class ReadingHistory @Inject constructor(
             recorded.complete(entry != null)
             entry ?: return
             savedPage = entry.lastPage
+            // While the temporary access is still granted; the option is checked by the use case.
+            if (entry.isTemporary) applicationScope.launch { keepLocalCopy(opening.uri) }
             currentPage.distinctUntilChanged().debounce(SAVE_DELAY).collect { save(opening.uri, it) }
         } finally {
             // Cancelled before the recording: a rotation waiting for it is dropped, never left hanging.
             recorded.complete(false)
         }
     }
+
+    /**
+     * Where to read the document from: its local copy when it has one (ADR 0033), otherwise
+     * [uri] itself.
+     *
+     * @param uri the document, as the recent list knows it.
+     */
+    suspend fun readableUri(uri: String): String = getReadableUri(uri)
 
     /**
      * The rotation to show a document with: the one saved with its reading position, or none.

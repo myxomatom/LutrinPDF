@@ -212,7 +212,7 @@ class RecentDocumentDaoTest {
     fun `access grants are stored as their codes and an unknown code reads as unknown`() {
         val converter = AccessGrantConverter()
 
-        assertThat(AccessGrant.entries.map { converter.toCode(it) }).containsExactly(0, 1, 2).inOrder()
+        assertThat(AccessGrant.entries.map { converter.toCode(it) }).containsExactly(0, 1, 2, 3).inOrder()
         AccessGrant.entries.forEach { assertThat(converter.fromCode(converter.toCode(it))).isEqualTo(it) }
         assertThat(converter.fromCode(99)).isEqualTo(AccessGrant.UNKNOWN)
     }

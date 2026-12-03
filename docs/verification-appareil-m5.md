@@ -254,6 +254,53 @@ JVM ne reproduisent pas. Noter l'appareil et la version d'Android.
 - [ ] `adb shell dumpsys package io.github.myxomatom.lutrin | grep -i "uri"` avant et après : le
       nombre d'autorisations persistantes ne dépasse pas le nombre de documents choisis.
 
+### 2.11 Récents : copie locale des documents reçus (ADR 0033)
+
+Branche `feat/local-copy`. Comme au §2.10, sur un vrai téléphone (le sélecteur de dossier, les
+fournisseurs et les autorisations ne sont pas reproduits par les tests JVM). Noter l'appareil.
+
+- [ ] **Par défaut** : Paramètres › « Données et confidentialité » : « Garder une copie des documents
+      reçus » est **désactivé**, avec sa phrase d'explication ; « Supprimer les copies » dit « Aucune
+      copie » et ne réagit pas ; refaire un essai du §2.10 : la pièce jointe disparaît toujours ;
+- [ ] **activer l'option**, ouvrir une pièce jointe (« Ouvrir avec ») : la lecture commence sans
+      attendre ; dans les Paramètres, la place occupée correspond à la taille du fichier ;
+      `adb shell run-as io.github.myxomatom.lutrin ls -R files/local_copies` montre
+      `<empreinte>/<nom>.pdf`, et `cache/local_copy_partial` est vide ;
+- [ ] tourner les pages, puis **fermer l'application** (la retirer des applications récentes) et la
+      rouvrir : la ligne **est restée**, avec sa vignette ; la toucher rouvre le document **à sa page
+      et à sa rotation**, depuis la copie ;
+- [ ] depuis ce document copié : « Imprimer » montre l'aperçu, « Partager » propose les applications et
+      l'envoi fonctionne (le destinataire reçoit le PDF, au bon nom), « Propriétés » donne le nom et la
+      taille ;
+- [ ] **PDF protégé** reçu en pièce jointe : la copie (`run-as … cat` puis `head -c 2000 | grep
+      Encrypt`) est toujours chiffrée ; rouvert depuis la bibliothèque, le mot de passe est redemandé ;
+- [ ] **même fichier reçu deux fois** (deux envois du même PDF, URI différents) : deux lignes, **une
+      seule copie** (un seul dossier sous `files/local_copies`, place occupée inchangée) ; retirer
+      une ligne (« ⋮ Retirer des récents ») garde la copie ; retirer l'autre la supprime ;
+- [ ] **document choisi dans le sélecteur** (« Ouvrir un fichier ») : aucune copie n'apparaît ;
+- [ ] **dossier choisi** : « Emplacement des copies » › « Choisir un dossier… », créer ou choisir un
+      dossier : la ligne affiche « Dossier : <nom> » ; une nouvelle pièce jointe y est copiée (visible
+      dans « Fichiers »), sans écraser un fichier du même nom (le fournisseur ajoute « (1) ») ;
+- [ ] **dossier supprimé** depuis « Fichiers » (ou permission retirée : Paramètres Android › Applis ›
+      Lutrin › stockage, ou désinstaller l'application de fichiers) : en rouvrant les Paramètres de
+      Lutrin, le message « Le dossier choisi n'est plus accessible… » s'affiche et l'emplacement est
+      « Stockage de l'application (privé) » ; la pièce jointe suivante est copiée dans le stockage
+      privé ; les lignes qui reposaient sur les copies de l'ancien dossier disparaissent de la
+      bibliothèque à son prochain affichage ;
+- [ ] **« Supprimer les copies »** : la confirmation donne la place occupée ; après « Supprimer »,
+      `files/local_copies` est vide, les lignes des pièces jointes fermées disparaissent, celle du
+      document encore ouvert (tâche vivante) reste ;
+- [ ] **désactiver l'option** : les copies déjà faites restent (place occupée inchangée), aucune
+      nouvelle copie n'est faite ;
+- [ ] **espace presque plein** (remplir le téléphone jusqu'à moins de 64 Mo libres, par exemple avec
+      `adb shell fallocate`) : aucune copie, aucun fichier dans `cache/local_copy_partial`, la lecture
+      fonctionne ;
+- [ ] **mise à jour depuis la version précédente** (schéma Room 4 → 5) : les récents sont tous là,
+      avec leurs pages ;
+- [ ] avec TalkBack, à 200 % de police et en thème sombre : les lignes et les deux dialogues se lisent
+      et s'atteignent ;
+- [ ] `adb logcat | grep -i lutrin` pendant une copie (build release) : aucun nom de fichier ni chemin.
+
 ## 3. Benchmarks et Baseline Profile à relancer
 
 Le lot de clôture n'a touché ni le Baseline Profile ni les benchmarks. M5 a ajouté du travail dans le

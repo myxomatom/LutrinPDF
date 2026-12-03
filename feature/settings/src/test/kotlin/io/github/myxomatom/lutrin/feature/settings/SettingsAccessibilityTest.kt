@@ -26,7 +26,7 @@ class SettingsAccessibilityTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun show(recentCount: Int = 0) {
+    private fun show(recentCount: Int = 0, localCopy: LocalCopyUiState = LocalCopyUiState()) {
         composeRule.setContent {
             LutrinTheme(dynamicColor = false) {
                 SettingsScreen(
@@ -34,6 +34,7 @@ class SettingsAccessibilityTest {
                         loading = false,
                         recentCount = recentCount,
                         appLanguage = AppLanguage.SYSTEM,
+                        localCopy = localCopy,
                     ),
                     dynamicColorSupported = true,
                     onDynamicColorChange = {},
@@ -68,7 +69,24 @@ class SettingsAccessibilityTest {
         composeRule.assertControlsAreAccessible()
     }
 
+    @Test
+    fun `the rows and dialogs of the local copy are accessible`() {
+        show(localCopy = LocalCopyUiState(enabled = true, folderLost = true, sizeBytes = COPIES_SIZE))
+        composeRule.assertControlsAreAccessible()
+
+        composeRule.onNodeWithText("Location of the copies").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.assertControlsAreAccessible()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.onNodeWithText("Delete the copies").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Delete the copies?").assertExists()
+        composeRule.assertControlsAreAccessible()
+    }
+
     private companion object {
+        const val COPIES_SIZE = 4_096L
         const val RECENT_COUNT = 3
     }
 }

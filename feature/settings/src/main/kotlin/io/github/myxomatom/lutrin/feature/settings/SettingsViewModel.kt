@@ -52,6 +52,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * @property appLanguage the language chosen for the app (F19, ADR 0029); `null` while it is read,
  *   and when the system does not let the app choose its language (before Android 13): the row is
  *   then not shown.
+ * @property localCopy the local copy of documents received with a temporary access (ADR 0033).
  */
 data class SettingsUiState(
     val loading: Boolean = true,
@@ -63,6 +64,7 @@ data class SettingsUiState(
     val followDarkTheme: Boolean = false,
     val keepScreenOn: Boolean = AppSettings.DEFAULT_KEEP_SCREEN_ON,
     val appLanguage: AppLanguage? = null,
+    val localCopy: LocalCopyUiState = LocalCopyUiState(),
 )
 
 /**
@@ -81,8 +83,10 @@ data class SettingsUiState(
  * @param setKeepScreenOn stores whether the screen stays on in the reader (ADR 0029).
  * @param getAppLanguage reads the language chosen for the app, kept by the system (ADR 0029).
  * @param setAppLanguage changes the language of the app (ADR 0029).
+ * @param localCopy the settings of the local copy (ADR 0033).
  */
-@Suppress("LongParameterList") // Dependencies injected by Hilt.
+// Dependencies injected by Hilt; one handler per row of the screen, each a single line.
+@Suppress("LongParameterList", "TooManyFunctions")
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     observeSettings: ObserveSettingsUseCase,
@@ -97,6 +101,7 @@ class SettingsViewModel @Inject constructor(
     private val setKeepScreenOn: SetKeepScreenOnUseCase,
     private val getAppLanguage: GetAppLanguageUseCase,
     private val setAppLanguage: SetAppLanguageUseCase,
+    private val localCopy: LocalCopySettingsController,
 ) : ViewModel() {
     /** The language of the app, kept by the system; `null` until read, and when it cannot be chosen. */
     private val appLanguage = MutableStateFlow<AppLanguage?>(null)
@@ -108,7 +113,8 @@ class SettingsViewModel @Inject constructor(
             // A list that cannot be read cannot be cleared either: the action is disabled.
             observeRecentDocuments().map { it.size }.catch { emit(0) },
             appLanguage,
-        ) { settings, recentCount, language ->
+            localCopy.state,
+        ) { settings, recentCount, language, copies ->
             SettingsUiState(
                 loading = false,
                 dynamicColor = settings.dynamicColor,
@@ -119,11 +125,14 @@ class SettingsViewModel @Inject constructor(
                 followDarkTheme = settings.documentColors.followDarkTheme,
                 keepScreenOn = settings.keepScreenOn,
                 appLanguage = language,
+                localCopy = copies,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
     init {
         viewModelScope.launch { appLanguage.value = getAppLanguage() }
+        // A folder deleted, or whose access was revoked, since the last copy: told at once.
+        viewModelScope.launch { localCopy.check() }
     }
 
     /**
@@ -205,5 +214,33 @@ class SettingsViewModel @Inject constructor(
      */
     fun onClearRecents() {
         applicationScope.launch { clearRecentDocuments() }
+    }
+
+    /**
+     * Turns the local copy of documents received with a temporary access on or off (ADR 0033).
+     * Turning it off keeps the copies already made: « Supprimer les copies » deletes them.
+     *
+     * @param enabled whether such documents are copied from now on.
+     */
+    fun onLocalCopyChange(enabled: Boolean) {
+        viewModelScope.launch { localCopy.setEnabled(enabled) }
+    }
+
+    /**
+     * Chooses where the next copies go (ADR 0033). A folder whose permission cannot be kept is
+     * ignored: the location stays as it was.
+     *
+     * @param folder tree URI returned by the folder picker, or `null` for the private storage.
+     */
+    fun onLocalCopyFolderChosen(folder: String?) {
+        viewModelScope.launch { localCopy.choose(folder) }
+    }
+
+    /**
+     * Deletes every local copy, once the user confirmed it (ADR 0033). Runs in the application
+     * scope: leaving the screen at once never stops it half-way.
+     */
+    fun onDeleteLocalCopies() {
+        applicationScope.launch { localCopy.deleteCopies() }
     }
 }

@@ -1,7 +1,7 @@
 # Reprendre le développement
 
 > Point d'entrée d'une nouvelle session (personne ou agent). Mis à jour à la fin de chaque
-> session de travail. **Dernière mise à jour : 2026-12-02 (récents : retrait automatique des documents inaccessibles).**
+> session de travail. **Dernière mise à jour : 2026-12-03 (récents : copie locale facultative des documents reçus, ADR 0033).**
 > L'état détaillé par jalon et par vue est dans [`ROADMAP.md` §0](../ROADMAP.md) ; ce fichier dit
 > où on en est, ce qui reste à faire en premier, et les pièges déjà rencontrés.
 
@@ -135,8 +135,11 @@ liste, `PurgeInaccessibleRecentsUseCase`) ; un document choisi par le sélecteur
 ainsi. Essai sur appareil à faire (liste complète en §2.10 de `verification-appareil-m5.md`) :
 ouvrir une pièce jointe, fermer l'application, la rouvrir : la ligne a disparu ; un document choisi
 par la bibliothèque reste ; tuer le processus sans fermer la tâche ne retire pas la ligne. Le futur
-lot « copie locale des documents reçus » s'appuie sur `RecentDocument.isTemporary` et la colonne
-`access_grant` (aucune copie n'est faite aujourd'hui).
+lot « copie locale des documents reçus » est fait (branche `feat/local-copy`, ADR 0033, schéma Room 5) :
+option « Garder une copie des documents reçus » dans E3, **désactivée par défaut** ; activée, un
+document à accès temporaire est copié (SHA-256, dédoublonné) dans `filesDir/local_copies` ou un
+dossier choisi, et reste dans les récents tant que sa copie existe. Essais sur appareil en §2.11 de
+`verification-appareil-m5.md` (sélecteur de dossier, dossier supprimé, partage d'une copie).
 
 **Toute la liste est dans [`verification-appareil-m5.md`](verification-appareil-m5.md)** (écrite le
 2026-11-27 en reprenant les essais des lots 1 à 5, de la page endommagée de la PR #52, de E4, plus
@@ -145,8 +148,12 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
 
 ## 3. Décisions à connaître
 
-- Toutes les décisions sont dans `docs/adr/` (0001 à 0031) et dans les points tranchés de
+- Toutes les décisions sont dans `docs/adr/` (0001 à 0033) et dans les points tranchés de
   `docs/open-questions.md`. Les plus récentes :
+  - **ADR 0033** : copie locale facultative des documents reçus avec un accès temporaire (colonnes
+    `local_copy_*`, schéma 5, genre d'accès 3, SHA-256, `FileProvider` `<id>.localcopies`, dossier
+    choisi par le SAF avec retour au stockage privé, « Supprimer les copies » qui rend les entrées
+    temporaires, 512 Mio au plus, 64 Mio laissés libres) ;
   - **ADR 0029** : options de lecture (ajustement largeur ou page entière sans choix tant que
     l'utilisateur n'en fait pas, plein écran non mémorisé, orientation et écran allumé posés par le
     lecteur), langue par application du système (Android 13 et plus, rien de stocké) ;
