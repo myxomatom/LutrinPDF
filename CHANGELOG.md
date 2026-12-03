@@ -10,6 +10,19 @@ changement y est signalé.
 ## [Non publié]
 
 ### Ajouté
+- **Copie locale des documents reçus** (F11, ADR 0033) : nouvelle option de « Données et
+  confidentialité », **désactivée par défaut**. Activée, un document ouvert avec un accès
+  temporaire (« Ouvrir avec », pièce jointe, « Partager ») est copié octet par octet après son
+  ouverture, sans ralentir la lecture (un PDF protégé reste chiffré), et reste dans les récents avec
+  sa page, sa rotation et sa vignette tant que sa copie existe. Un document choisi dans le sélecteur
+  n'est jamais copié. Le contenu est identifié par son SHA-256, calculé pendant la copie : le même
+  fichier reçu deux fois n'est copié qu'une fois, et la copie est supprimée avec la dernière entrée
+  qui l'utilise. Emplacement : stockage privé de l'application (par défaut, jamais sauvegardé) ou
+  dossier choisi ; si ce dossier disparaît, retour au stockage privé avec un message. Les Paramètres
+  montrent la place occupée et proposent « Supprimer les copies » (avec confirmation : les entrées
+  dont l'accès d'origine a pris fin quittent alors les récents). 512 Mio au plus par document,
+  64 Mio toujours laissés libres. Schéma Room 5 (migration automatique), `FileProvider` non exporté
+  pour les copies privées, aucune permission nouvelle. La politique de confidentialité le mentionne.
 - **Accessibilité vérifiée sur tous les écrans** (F18, clôture de M5, audit T1) : un audit JVM
   (`AccessibilityAudit`, `core:testing`) vérifie, à chaque `check`, que chaque contrôle de la
   bibliothèque, du lecteur, de la recherche, de la table des matières, des feuilles « Affichage » et

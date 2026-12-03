@@ -197,6 +197,10 @@ flowchart LR
     lvm -->|"RemoveRecentDocumentUseCase (portée d'application)"| repo
     rvm -->|"V8 : IsRecentDocument, RemoveRecentDocument"| repo
     e3["SettingsViewModel (E3)"] -->|"ClearRecentDocumentsUseCase"| repo
+    rvm -->|"KeepLocalCopyUseCase (portée d'application, option)"| repo
+    rvm -->|"GetReadableUriUseCase"| repo
+    repo -->|"LocalCopyStore : SHA-256 en un passage"| copies["filesDir/local_copies (FileProvider) ou dossier choisi"]
+    e3 -->|"LocalCopySettingsController : option, dossier, place, Supprimer les copies"| repo
 ```
 
 - Table `recent_documents` (schéma exporté dans `core/data/schemas/`), au plus 50 entrées ;
@@ -207,6 +211,15 @@ flowchart LR
   les entrées non persistantes que le système n'accorde plus (`checkUriPermission`, sans appeler
   le fournisseur) et qui n'ont pas été ouvertes depuis le démarrage du processus. Un document à
   permission persistante n'est jamais retiré ainsi.
+- Copie locale (ADR 0033, option désactivée par défaut) : après l'ouverture d'une entrée
+  temporaire, `ReadingHistory` lance `KeepLocalCopyUseCase` dans la portée d'application. Le dépôt
+  copie le document octet par octet dans `cacheDir/local_copy_partial/` en calculant son SHA-256,
+  réutilise une copie de même empreinte ou déplace le fichier vers `filesDir/local_copies/<sha>/`
+  (servi par le `FileProvider` non exporté `<id>.localcopies`) ou vers un dossier choisi (SAF),
+  puis note la copie dans l'entrée (colonnes `local_copy_*`, genre d'accès 3). L'entrée garde son
+  URI ; le lecteur, l'impression, le partage et la vignette lisent `readableUri` (la copie tant
+  qu'elle existe). Une copie est supprimée quand plus aucune entrée de même empreinte ne l'utilise
+  (`release`), ou par « Supprimer les copies », qui rend les entrées temporaires puis les nettoie.
 - Retrait depuis la bibliothèque : la ligne est masquée aussitôt, le retrait effectif attend la
   fin du message « Annuler » et s'exécute dans la portée d'application ; il est ignoré si le
   document a été rouvert entre-temps. Depuis V8 et les paramètres, le retrait est immédiat
