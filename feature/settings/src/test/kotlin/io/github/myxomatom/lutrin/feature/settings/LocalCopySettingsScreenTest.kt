@@ -80,7 +80,6 @@ class LocalCopySettingsScreenTest {
 
         composeRule.onNodeWithText("Location of the copies").performScrollTo().performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
-        composeRule.onNode(hasText("App storage (private)") and hasText("Only Lutrin", substring = true).not())
         composeRule.onNodeWithText("Choose a folder…").performClick()
 
         assertThat(folderPicks).isEqualTo(1)

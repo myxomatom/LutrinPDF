@@ -112,8 +112,9 @@ fun SettingsRoute(
  * with the theme of the app, dynamic colours (ADR 0010) and whether documents follow the dark
  * theme (ADR 0028), the « Reading » section with the page preview of the reader's
  * slider (ADR 0018) and the switch that ignores the copy and print restrictions of documents
- * (ADR 0024, ADR 0026), and « Vider les récents » in « Data and privacy », confirmed by a dialog and disabled while
- * the list is empty (ADR 0016), followed by the local copy of received documents (ADR 0033); the other settings come with milestone M5.
+ * (ADR 0024, ADR 0026), and « Vider les récents » in « Data and privacy », confirmed by a dialog
+ * and disabled while the list is empty (ADR 0016), followed by the local copy of received
+ * documents (ADR 0033); the other settings come with milestone M5.
  *
  * @param state what to show.
  * @param dynamicColorSupported whether the device can use dynamic colours (Android 12+);

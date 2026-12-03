@@ -96,3 +96,19 @@ class LocalCopySettingsController @Inject constructor(
         deleteCopies.invoke()
     }
 }
+
+/**
+ * What the rows of the local copy change (ADR 0033).
+ *
+ * @property onEnabledChange called with the new value of « Garder une copie des documents reçus ».
+ * @property onPickFolder called when the user wants to choose a folder: the screen opens the
+ *   folder picker of the system.
+ * @property onUsePrivateStorage called when the user chooses the private storage of the app.
+ * @property onDeleteCopies called once the user confirmed « Supprimer les copies ».
+ */
+class LocalCopyActions(
+    val onEnabledChange: (Boolean) -> Unit = {},
+    val onPickFolder: () -> Unit = {},
+    val onUsePrivateStorage: () -> Unit = {},
+    val onDeleteCopies: () -> Unit = {},
+)

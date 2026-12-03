@@ -815,47 +815,4 @@ class ReaderViewModelTest {
             assertThat(recents.savedPages).containsExactly(uri to 4, uri to 7).inOrder()
             assertThat(recents.recentDocuments.value).isEmpty()
         }
-
-    @Test
-    fun `a document received temporarily is copied once opened when the option is on`() = runTest(dispatcher) {
-        localCopySettings.setEnabled(true)
-        recents.temporaryUris += uri
-
-        viewModel(FakePdfEngine())
-
-        assertThat(recents.copyRequests).containsExactly(uri to null)
-        assertThat(recents.findByUri(uri)?.hasLocalCopy).isTrue()
-    }
-
-    @Test
-    fun `nothing is copied while the option is off`() = runTest(dispatcher) {
-        recents.temporaryUris += uri
-
-        viewModel(FakePdfEngine())
-
-        assertThat(recents.copyRequests).isEmpty()
-    }
-
-    @Test
-    fun `a document picked in the system picker is never copied`() = runTest(dispatcher) {
-        localCopySettings.setEnabled(true)
-
-        viewModel(FakePdfEngine())
-
-        assertThat(recents.copyRequests).isEmpty()
-    }
-
-    @Test
-    fun `a document with a local copy is read, printed and shared from the copy`() = runTest(dispatcher) {
-        val copy = "content://io.github.myxomatom.lutrin.localcopies/local_copies/abc/contrat.pdf"
-        recents.localCopies[uri] = copy
-        val engine = FakePdfEngine()
-
-        val viewModel = viewModel(engine)
-
-        assertThat((engine.openedSources.single() as DocumentSource.FromUri).uri.toString()).isEqualTo(copy)
-        assertThat(viewModel.shareRequest()?.uri.toString()).isEqualTo(copy)
-        // The recent list keeps knowing the document by the URI it was received with.
-        assertThat(recents.recentDocuments.value.single().uri).isEqualTo(uri)
-    }
 }

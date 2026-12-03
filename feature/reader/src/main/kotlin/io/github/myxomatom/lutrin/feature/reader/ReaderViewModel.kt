@@ -351,9 +351,10 @@ constructor(
 
     /**
      * What to share (F15, ADR 0027): the document as it was given to Lutrin, from its `content://`
-     * URI or from its local copy (ADR 0033, served by the app's own provider), protected or not (a protected document stays encrypted, nothing decrypted is ever
-     * written). Display options, such as the rotation of F27, are never applied. The screen hands
-     * the request to the system chooser: the ViewModel never sees a `Context`.
+     * URI or from its local copy (ADR 0033, served by the app's own provider), protected or not
+     * (a protected document stays encrypted, nothing decrypted is ever written). Display options,
+     * such as the rotation of F27, are never applied. The screen hands the request to the system
+     * chooser: the ViewModel never sees a `Context`.
      *
      * @return the request, or `null` when the document is not open or its URI is not a
      *   `content://` one, which another app could not be granted.

@@ -85,7 +85,8 @@ data class SettingsUiState(
  * @param setAppLanguage changes the language of the app (ADR 0029).
  * @param localCopy the settings of the local copy (ADR 0033).
  */
-@Suppress("LongParameterList") // Dependencies injected by Hilt.
+// Dependencies injected by Hilt; one handler per row of the screen, each a single line.
+@Suppress("LongParameterList", "TooManyFunctions")
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     observeSettings: ObserveSettingsUseCase,

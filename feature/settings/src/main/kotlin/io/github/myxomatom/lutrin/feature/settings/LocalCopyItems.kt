@@ -30,22 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 
 /**
- * What the rows of the local copy change (ADR 0033).
- *
- * @property onEnabledChange called with the new value of « Garder une copie des documents reçus ».
- * @property onPickFolder called when the user wants to choose a folder: the screen opens the
- *   folder picker of the system.
- * @property onUsePrivateStorage called when the user chooses the private storage of the app.
- * @property onDeleteCopies called once the user confirmed « Supprimer les copies ».
- */
-class LocalCopyActions(
-    val onEnabledChange: (Boolean) -> Unit = {},
-    val onPickFolder: () -> Unit = {},
-    val onUsePrivateStorage: () -> Unit = {},
-    val onDeleteCopies: () -> Unit = {},
-)
-
-/**
  * The rows of the local copy in « Données et confidentialité » (ADR 0033): the option, off by
  * default and explained; when it is on, the location of the copies, with the warning of a lost
  * folder; and « Supprimer les copies », with the room they take, shown whenever copies exist
@@ -183,24 +167,34 @@ private fun DeleteCopiesItem(sizeBytes: Long, onDelete: () -> Unit) {
                 .alpha(if (enabled) 1f else DISABLED_ALPHA),
     )
     if (confirming && enabled) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-            title = { Text(stringResource(R.string.settings_local_copy_delete_title)) },
-            text = { Text(stringResource(R.string.settings_local_copy_delete_message, size)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = false
-                        onDelete()
-                    },
-                ) { Text(stringResource(R.string.settings_local_copy_delete_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) {
-                    Text(stringResource(R.string.settings_local_copy_delete_cancel))
-                }
+        DeleteCopiesDialog(
+            size = size,
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                onDelete()
             },
         )
     }
+}
+
+/** The confirmation of « Supprimer les copies », which states the room [size] given back. */
+@Composable
+private fun DeleteCopiesDialog(size: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+        title = { Text(stringResource(R.string.settings_local_copy_delete_title)) },
+        text = { Text(stringResource(R.string.settings_local_copy_delete_message, size)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.settings_local_copy_delete_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_local_copy_delete_cancel))
+            }
+        },
+    )
 }
