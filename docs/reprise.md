@@ -207,6 +207,13 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
 
 ## 4. Pièges déjà rencontrés
 
+- **Autorités `content://` des intents entrants** (audit S1, ADR 0014) : `ParseIncomingDocumentUseCase`
+  refuse toute autorité qui contient `%` ou plus d'un `@`, et compare le reste à
+  `packageName` (suffixe de debug compris) et `packageName.*`. Tout nouveau fournisseur de
+  l'application doit donc avoir une autorité `${applicationId}.xxx` ; sinon le contrôle ne le couvre pas.
+  Les extras d'un intent entrant sont lus dans un `try/catch (RuntimeException)` (S2) ; les
+  `mailto:` avec `attach`/`attachment` sont refusés (S4.2, ADR 0022). Reste S4.1 (`FLAG_SECURE`,
+  décision D4).
 - **Une seule session de développement à la fois.** Deux sessions ont réalisé le même lecteur
   en parallèle (PR #6 et une branche abandonnée), avec des conflits et deux ADR 0008. Avant de
   commencer, vérifier les PR ouvertes et les branches `ccr-*` récentes.

@@ -100,6 +100,12 @@ private const val CONTENT_SCHEME = "content"
 /** Characters ending the authority of a hierarchical URI. */
 private const val AUTHORITY_END = "/?#"
 
+/** Separator of the user information (a user id for another profile) and the host. */
+private const val USER_INFO_END = '@'
+
+/** Start of a percent escape, which Android decodes in the authority. */
+private const val ESCAPE_START = '%'
+
 /**
  * What is wrong with [uri], if anything.
  *
@@ -125,13 +131,19 @@ internal fun uriProblem(uri: String, receiverPackage: String): IncomingRejection
  * @param receiverPackage package name of this app.
  */
 private fun authorityProblem(hierarchical: String, receiverPackage: String): IncomingRejection? {
-    // "10@authority" designates a provider of another user profile (work profile sharing).
-    val authority =
+    val rawAuthority =
         if (hierarchical.startsWith("//")) {
-            hierarchical.drop(2).takeWhile { it !in AUTHORITY_END }.substringAfter('@')
+            hierarchical.drop(2).takeWhile { it !in AUTHORITY_END }
         } else {
             ""
         }
+    // Android resolves the provider from the decoded authority, cut at the last '@'. Rather than
+    // decode, refuse what could be read two ways: any '%', and any second '@' (ADR 0014).
+    if (rawAuthority.count { it == USER_INFO_END } > 1 || ESCAPE_START in rawAuthority) {
+        return IncomingRejection.MALFORMED_URI
+    }
+    // "10@authority" designates a provider of another user profile (work profile sharing).
+    val authority = rawAuthority.substringAfterLast(USER_INFO_END)
     return when {
         authority.isEmpty() -> IncomingRejection.MALFORMED_URI
         authority == receiverPackage || authority.startsWith("$receiverPackage.") -> IncomingRejection.APP_OWN_URI

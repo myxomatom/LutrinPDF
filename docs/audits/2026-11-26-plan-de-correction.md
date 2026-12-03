@@ -59,7 +59,7 @@ F5. La documentation (B1 à B5) et l'amendement de l'ADR 0026 (X1) sont faits ai
 | 2 | `fix/render-memory` | A2, A3, A4, A5a (annulation d'un rendu en cours) | Haute |
 | 3 | `fix/reader-state-and-recents-errors` | Q1, Q2 | Moyenne |
 | 4 | `test/audit-2026-11-26` | A5b, T1, T2, T3, T4 | Moyenne |
-| 5 | `fix/incoming-intents-and-privacy` | S1, S2, S4 | Basse, S1 avant M6 |
+| 5 | `fix/incoming-uri-authority` | S1, S2, S4 | Basse, S1 avant M6 : ✅ fait (S1, S2, S4.2 PR #62 ; S4.1 PR #63) |
 | 6 | `build/quality-guards` | F4, S3, F3, F2, F1, F5 (deux PR si c'est trop gros : S3 + F3, puis le reste) | Moyenne |
 | 7 | `refactor/reader-viewmodel` | Q3, Q4 (facultatif) | Basse |
 
@@ -462,6 +462,8 @@ en plus de Robolectric : **❓ Décision D3**.
 ---
 
 ### Lot 5 — Intents entrants et vie privée
+
+**État (2026-12-03) :** S1 et S2 faits, S4 partie 2 (`mailto:`) faite ; S4 partie 1 (`FLAG_SECURE`) faite ensuite par la PR #63 (`fix/hide-protected-previews`), après la décision D4.
 
 #### S1 — Basse (latent, à faire avant M6) — Contrôle « URI de Lutrin » contournable
 
