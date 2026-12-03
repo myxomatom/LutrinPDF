@@ -9,7 +9,9 @@ import io.github.myxomatom.lutrin.core.domain.document.DocumentFileInfo
 import io.github.myxomatom.lutrin.core.domain.document.DocumentProperties
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentNameUseCase
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentPropertiesUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.KeepLocalCopyUseCase
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfMetadata
+import io.github.myxomatom.lutrin.core.domain.recents.GetReadableUriUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetSavedRotationUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetStartPageUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.IsRecentDocumentUseCase
@@ -25,6 +27,8 @@ import io.github.myxomatom.lutrin.core.domain.settings.SetScrollModeUseCase
 import io.github.myxomatom.lutrin.core.testing.A4
 import io.github.myxomatom.lutrin.core.testing.FakeDocumentInfoResolver
 import io.github.myxomatom.lutrin.core.testing.FakeDocumentNameResolver
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopyFolders
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopySettingsRepository
 import io.github.myxomatom.lutrin.core.testing.FakePdfDocument
 import io.github.myxomatom.lutrin.core.testing.FakePdfEngine
 import io.github.myxomatom.lutrin.core.testing.FakeRecentDocumentsRepository
@@ -50,6 +54,8 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class ReaderViewModelPropertiesTest {
+    private val localCopySettings = FakeLocalCopySettingsRepository()
+
     private val dispatcher = StandardTestDispatcher()
     private val uri = "content://com.example.provider/document/rapport%20annuel.pdf"
     private val created = Instant.parse("2026-09-12T08:14:00Z")
@@ -98,6 +104,8 @@ class ReaderViewModelPropertiesTest {
                 SaveLastPageUseCase(recents),
                 IsRecentDocumentUseCase(recents),
                 RemoveRecentDocumentUseCase(recents),
+                GetReadableUriUseCase(recents),
+                KeepLocalCopyUseCase(localCopySettings, recents, FakeLocalCopyFolders()),
                 GetDocumentNameUseCase(recents, FakeDocumentNameResolver()),
                 this,
             ),
@@ -189,6 +197,8 @@ class ReaderViewModelPropertiesTest {
                     SaveLastPageUseCase(recents),
                     IsRecentDocumentUseCase(recents),
                     RemoveRecentDocumentUseCase(recents),
+                    GetReadableUriUseCase(recents),
+                    KeepLocalCopyUseCase(localCopySettings, recents, FakeLocalCopyFolders()),
                     GetDocumentNameUseCase(recents, FakeDocumentNameResolver()),
                     this,
                 ),

@@ -7,9 +7,11 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentNameUseCase
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentPropertiesUseCase
+import io.github.myxomatom.lutrin.core.domain.localcopy.KeepLocalCopyUseCase
 import io.github.myxomatom.lutrin.core.domain.pdf.OutlineItem
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfDestination
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
+import io.github.myxomatom.lutrin.core.domain.recents.GetReadableUriUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetSavedRotationUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.GetStartPageUseCase
 import io.github.myxomatom.lutrin.core.domain.recents.IsRecentDocumentUseCase
@@ -26,6 +28,8 @@ import io.github.myxomatom.lutrin.core.pdf.PdfDocument
 import io.github.myxomatom.lutrin.core.testing.A4
 import io.github.myxomatom.lutrin.core.testing.FakeDocumentInfoResolver
 import io.github.myxomatom.lutrin.core.testing.FakeDocumentNameResolver
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopyFolders
+import io.github.myxomatom.lutrin.core.testing.FakeLocalCopySettingsRepository
 import io.github.myxomatom.lutrin.core.testing.FakePdfDocument
 import io.github.myxomatom.lutrin.core.testing.FakePdfEngine
 import io.github.myxomatom.lutrin.core.testing.FakeRecentDocumentsRepository
@@ -51,6 +55,8 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class ReaderViewModelOutlineTest {
+    private val localCopySettings = FakeLocalCopySettingsRepository()
+
     private val dispatcher = StandardTestDispatcher()
     private val uri = "content://com.example.provider/document/contrat%20de%20location.pdf"
 
@@ -91,6 +97,8 @@ class ReaderViewModelOutlineTest {
                 SaveLastPageUseCase(recents),
                 IsRecentDocumentUseCase(recents),
                 RemoveRecentDocumentUseCase(recents),
+                GetReadableUriUseCase(recents),
+                KeepLocalCopyUseCase(localCopySettings, recents, FakeLocalCopyFolders()),
                 GetDocumentNameUseCase(recents, FakeDocumentNameResolver()),
                 this,
             ),

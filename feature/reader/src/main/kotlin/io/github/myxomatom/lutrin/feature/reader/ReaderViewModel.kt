@@ -128,6 +128,12 @@ constructor(
      */
     private var isProtected = false
 
+    /**
+     * Where the document is read from: its local copy when it has one (ADR 0033), otherwise [uri].
+     * Printing, sharing and the properties read the same bytes as the reader.
+     */
+    private var source: String = uri
+
     /** Name of the document for a print job: its name in the recent list, without « .pdf ». */
     private var printName: String = ""
 
@@ -333,7 +339,7 @@ constructor(
     fun onPropertiesRequested() {
         val metadata = document?.metadata ?: return
         if (propertiesJob?.isActive == true || propertiesState.value != null) return
-        propertiesJob = viewModelScope.launch { propertiesState.value = getDocumentProperties(uri, metadata) }
+        propertiesJob = viewModelScope.launch { propertiesState.value = getDocumentProperties(source, metadata) }
     }
 
     /** The properties sheet was closed: forgets them, and gives up a request still being answered. */
@@ -345,7 +351,7 @@ constructor(
 
     /**
      * What to share (F15, ADR 0027): the document as it was given to Lutrin, from its `content://`
-     * URI, protected or not (a protected document stays encrypted, nothing decrypted is ever
+     * URI or from its local copy (ADR 0033, served by the app's own provider), protected or not (a protected document stays encrypted, nothing decrypted is ever
      * written). Display options, such as the rotation of F27, are never applied. The screen hands
      * the request to the system chooser: the ViewModel never sees a `Context`.
      *
@@ -353,7 +359,7 @@ constructor(
      *   `content://` one, which another app could not be granted.
      */
     internal fun shareRequest(): ShareRequest? {
-        val shared = uri.toUri().takeIf { document != null && CONTENT_SCHEME.equals(it.scheme, ignoreCase = true) }
+        val shared = source.toUri().takeIf { document != null && CONTENT_SCHEME.equals(it.scheme, ignoreCase = true) }
         return shared?.let { ShareRequest(it, printName) }
     }
 
@@ -362,8 +368,9 @@ constructor(
      * password is recorded as protected; one restricted by its owner only opens without any.
      */
     private suspend fun open(password: String? = null) {
+        source = history.readableUri(uri)
         engine
-            .open(DocumentSource.FromUri(uri.toUri()), password)
+            .open(DocumentSource.FromUri(source.toUri()), password)
             .onSuccess { opened -> show(opened, isProtected = password != null) }
             .onFailure { error -> documentState.value = failureState(error) }
     }
@@ -383,7 +390,7 @@ constructor(
             if (isProtected) {
                 PrintSource.Rendered(opened, ready.pageSizes)
             } else {
-                PrintSource.Original(uri.toUri(), opened.pageCount)
+                PrintSource.Original(source.toUri(), opened.pageCount)
             }
         return PrintJob(printName, source, ioDispatcher)
     }
