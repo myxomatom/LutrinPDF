@@ -3,6 +3,8 @@ package io.github.myxomatom.lutrin
 
 import android.content.Intent
 import android.net.Uri
+import android.os.BadParcelableException
+import android.os.Parcelable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.document.IncomingIntent
@@ -72,6 +74,47 @@ class IncomingIntentsTest {
         assertThat(
             Intent(Intent.ACTION_VIEW, uri).putExtra(EXTRA_PAGE, -2).toIncomingIntent(PACKAGE).page,
         ).isEqualTo(-2)
+    }
+
+    /**
+     * An intent whose extras cannot be unparcelled, as when a hostile app sends a class this app
+     * does not know (`BadParcelableException`, API 26 to 32).
+     */
+    private class HostileExtrasIntent(action: String, uri: Uri?) : Intent(action, uri) {
+        override fun hasExtra(name: String?): Boolean =
+            if (name == EXTRA_PAGE) throw BadParcelableException("hostile") else super.hasExtra(name)
+
+        override fun getIntExtra(name: String?, defaultValue: Int): Int = throw BadParcelableException("hostile")
+
+        @Deprecated("Deprecated in Java")
+        override fun <T : Parcelable?> getParcelableExtra(name: String?): T = throw BadParcelableException("hostile")
+
+        override fun <T : Any> getParcelableExtra(name: String?, clazz: Class<T>): T? =
+            throw BadParcelableException("hostile")
+    }
+
+    @Test
+    fun `an intent whose extras cannot be read keeps its data and has no page`() {
+        val intent = HostileExtrasIntent(Intent.ACTION_VIEW, null).setDataAndType(uri, "application/pdf")
+
+        val incoming = intent.toIncomingIntent(PACKAGE)
+
+        assertThat(incoming.action).isEqualTo(IncomingIntent.ACTION_VIEW)
+        assertThat(incoming.data).isEqualTo(uri.toString())
+        assertThat(incoming.type).isEqualTo("application/pdf")
+        assertThat(incoming.page).isNull()
+        assertThat(incoming.stream).isNull()
+    }
+
+    @Test
+    fun `a share whose extras cannot be read has no stream`() {
+        val intent = HostileExtrasIntent(Intent.ACTION_SEND, null).setType("application/pdf")
+
+        val incoming = intent.toIncomingIntent(PACKAGE)
+
+        assertThat(incoming.action).isEqualTo(IncomingIntent.ACTION_SEND)
+        assertThat(incoming.stream).isNull()
+        assertThat(incoming.page).isNull()
     }
 
     private companion object {

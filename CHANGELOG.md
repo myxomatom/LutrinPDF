@@ -496,5 +496,11 @@ changement y est signalé.
 - Dates PDF : forme `Z00'00'` reconnue, décalages horaires invalides refusés.
 
 ### Sécurité
+- **Intents entrants durcis** (audit S1, S2) : une autorité `content://` qui contient `%` ou plusieurs
+  `@` est refusée (elle pouvait masquer un fournisseur de Lutrin, dont `.localcopies`, au contrôle
+  « URI de Lutrin ») ; des extras illisibles d'un intent hostile ne font plus planter l'activité
+  exportée (ADR 0014).
+- **Liens `mailto:` avec pièce jointe refusés** (audit S4, partie 2) : `?attach=` et `?attachment=`,
+  même encodés ou en majuscules (ADR 0022).
 - JavaScript PDF désactivé à l'ouverture ; messages de MuPDF jamais journalisés.
 - Sauvegarde Android et transfert entre appareils désactivés (ADR 0004).

@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.BadParcelableException
+import android.os.Parcelable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -245,6 +247,28 @@ class MainActivityIncomingIntentTest {
         assertThat(engine.openedSources).isEmpty()
         waitForText("No recent documents")
         composeRule.onNodeWithText("No recent documents").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an intent whose extras cannot be read does not crash the activity`() {
+        val hostile =
+            object : Intent(Intent.ACTION_SEND) {
+                // Only the extras Lutrin reads: the framework looks at others (autofill) and is not under test.
+                override fun hasExtra(name: String?): Boolean =
+                    if (name == EXTRA_PAGE) throw BadParcelableException("hostile") else super.hasExtra(name)
+
+                @Deprecated("Deprecated in Java")
+                override fun <T : Parcelable?> getParcelableExtra(name: String?): T =
+                    throw BadParcelableException("hostile")
+
+                override fun <T : Any> getParcelableExtra(name: String?, clazz: Class<T>): T? =
+                    throw BadParcelableException("hostile")
+            }.setType(PDF)
+
+        launch(hostile)
+
+        assertThat(engine.openedSources).isEmpty()
+        assertLibraryShows("No document was received from the other app.")
     }
 
     @Test

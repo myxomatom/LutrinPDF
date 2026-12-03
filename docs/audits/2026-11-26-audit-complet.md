@@ -53,10 +53,10 @@ La gravité moyenne a été retenue parce que l'écart est délibéré et en par
 
 | # | Gravité | Constat | Suivi |
 |---|---------|---------|-------|
-| S1 | Basse (latent) | `ParseIncomingDocumentUseCase.kt:131-137` compare l'autorité brute pour refuser les URI de Lutrin. Elle n'est pas décodée (`%2E`), et le code coupe au premier `@` là où Android coupe au dernier. `content://io.github.myxomatom.lutrin%2Eprovider/…` passerait donc le contrôle. Sans effet tant que Lutrin n'expose aucun fournisseur. À corriger avant le partage sortant ou les outils (M6) | ⏳ |
-| S2 | Basse | `IncomingIntents.kt:28,36` lit les extras sans `try/catch` : un extra `Parcelable` inconnu peut faire planter l'activité exportée. À confirmer sur API 26-32 | ⏳ |
+| S1 | Basse (latent) | `ParseIncomingDocumentUseCase.kt:131-137` compare l'autorité brute pour refuser les URI de Lutrin. Elle n'est pas décodée (`%2E`), et le code coupe au premier `@` là où Android coupe au dernier. `content://io.github.myxomatom.lutrin%2Eprovider/…` passerait donc le contrôle. Sans effet tant que Lutrin n'expose aucun fournisseur. À corriger avant le partage sortant ou les outils (M6) | ✅ lot 5 (ADR 0014) |
+| S2 | Basse | `IncomingIntents.kt:28,36` lit les extras sans `try/catch` : un extra `Parcelable` inconnu peut faire planter l'activité exportée. À confirmer sur API 26-32 | ✅ lot 5 (ADR 0014) |
 | S3 | Basse | La vérification des permissions est une liste noire de 8 noms, pas une liste blanche. Il n'existe ni garde-fou nominal contre GMS ou Firebase, ni contrôle des composants exportés du manifeste fusionné (`ProfileInstallReceiver`), ni règle detekt contre `Log` et `println` | ⏳ |
-| S4 | Basse | Pas de `FLAG_SECURE` ni de `setRecentsScreenshotEnabled(false)` pour un document protégé : sa page apparaît dans l'aperçu des applications récentes. `mailto:…?attach=` est accepté par les liens externes | ⏳ |
+| S4 | Basse | Pas de `FLAG_SECURE` ni de `setRecentsScreenshotEnabled(false)` pour un document protégé : sa page apparaît dans l'aperçu des applications récentes. `mailto:…?attach=` est accepté par les liens externes | 📌 partiel : `mailto:?attach=` ✅ lot 5 (ADR 0022) ; `FLAG_SECURE` en attente de la décision D4 |
 | S5 | Basse | L'écran E4 « À propos et licences » n'existe pas encore : les notices Apache, MIT, IJG et OFL (polices de MuPDF) ne sont pas livrées. Bloquant pour la v1.0 | ✅ E4 livrée par la PR #49 (ADR 0030) |
 
 Conformes : aucune pub, télémétrie ou dépendance propriétaire ; aucun `<uses-permission>`, avec un
