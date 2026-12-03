@@ -148,6 +148,53 @@ class ParseIncomingDocumentUseCaseTest {
     }
 
     @Test
+    fun `URIs of the local copies provider are rejected, with or without the debug suffix`() = runTest {
+        listOf("io.github.myxomatom.lutrin", "io.github.myxomatom.lutrin.debug").forEach { pkg ->
+            val intent = view(data = "content://$pkg.localcopies/copies/a.pdf").copy(receiverPackage = pkg)
+            assertThat(parse(intent)).isEqualTo(Rejected(IncomingRejection.APP_OWN_URI))
+        }
+    }
+
+    @Test
+    fun `an own authority hidden by a percent escape is rejected as malformed`() = runTest {
+        listOf(
+            "content://$ownPackage%2Eprovider/x",
+            "content://$ownPackage%2eprovider/x",
+            "content://%69o.github.myxomatom.lutrin.localcopies/x",
+        ).forEach { uri ->
+            assertThat(parse(view(data = uri))).isEqualTo(Rejected(IncomingRejection.MALFORMED_URI))
+        }
+    }
+
+    @Test
+    fun `an authority with several at signs is rejected as malformed`() = runTest {
+        listOf(
+            "content://a@b@$ownPackage.provider/x",
+            "content://@@$ownPackage.provider/x",
+        ).forEach { uri ->
+            assertThat(parse(view(data = uri))).isEqualTo(Rejected(IncomingRejection.MALFORMED_URI))
+        }
+    }
+
+    @Test
+    fun `an own authority behind a user id is still the app's`() = runTest {
+        val uri = "content://10@$ownPackage.provider/x"
+        assertThat(parse(view(data = uri))).isEqualTo(Rejected(IncomingRejection.APP_OWN_URI))
+    }
+
+    @Test
+    fun `a downloads document of another profile is accepted`() = runTest {
+        val uri = "content://10@com.android.providers.downloads.documents/document/1"
+        assertThat(parse(view(data = uri))).isInstanceOf(Accepted::class.java)
+    }
+
+    @Test
+    fun `an empty authority or one without path is handled`() = runTest {
+        assertThat(parse(view(data = "content://@/x"))).isEqualTo(Rejected(IncomingRejection.MALFORMED_URI))
+        assertThat(parse(view(data = "content://$ownPackage"))).isEqualTo(Rejected(IncomingRejection.APP_OWN_URI))
+    }
+
+    @Test
     fun `an authority merely starting with the package name is not the app's`() = runTest {
         assertThat(parse(view(data = "content://${ownPackage}reader.files/1"))).isInstanceOf(Accepted::class.java)
     }

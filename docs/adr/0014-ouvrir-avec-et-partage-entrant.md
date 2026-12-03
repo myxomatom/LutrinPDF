@@ -152,3 +152,12 @@ l'intent le permet, ou attendre les récents.
     application (ADR 0012) ;
   - tests manuels sur appareil : « Ouvrir avec » depuis Fichiers, Gmail et Drive, partage depuis
     ces mêmes applications, retour arrière, rotation pendant l'ouverture.
+
+## Amendement du 2026-12-03 : autorités ambiguës refusées
+
+Le contrôle « URI de Lutrin » compare l'autorité brute, alors qu'Android résout le fournisseur
+avec l'autorité décodée, coupée au dernier `@`. Une autorité qui contient `%` ou plus d'un `@` est
+désormais refusée comme `MALFORMED_URI` (plutôt que décodée), puis l'autorité est coupée au
+dernier `@`. Le contrôle couvre toute autorité égale à l'identifiant de l'application (suffixe de
+debug compris, il vient de `packageName`) ou qui commence par lui suivi d'un point : `.localcopies`
+(ADR 0033), `.androidx-startup`, etc. Audit S1.
