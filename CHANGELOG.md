@@ -10,6 +10,12 @@ changement y est signalé.
 ## [Non publié]
 
 ### Ajouté
+- **Documents protégés masqués dans les applications récentes** (F10, audit S4, ADR 0017
+  amendé) : nouveau réglage de « Données et confidentialité », « Masquer les documents protégés
+  dans les applications récentes », **activé par défaut**. Tant qu'un document ouvert avec son mot
+  de passe est lu, la fenêtre porte `FLAG_SECURE` : l'aperçu des applications récentes est vierge et
+  les captures d'écran sont bloquées ; le drapeau est retiré en quittant le lecteur. Un document non
+  protégé n'est jamais concerné ; désactivé, rien n'est posé. Aucune permission nouvelle.
 - **Copie locale des documents reçus** (F11, ADR 0033) : nouvelle option de « Données et
   confidentialité », **désactivée par défaut**. Activée, un document ouvert avec un accès
   temporaire (« Ouvrir avec », pièce jointe, « Partager ») est copié octet par octet après son

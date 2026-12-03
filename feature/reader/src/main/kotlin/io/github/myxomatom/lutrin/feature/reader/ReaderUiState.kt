@@ -68,6 +68,9 @@ sealed interface ReaderUiState {
      *   settings and followed live.
      * @property lockOrientation whether the reader keeps its orientation (F17, ADR 0029), from the
      *   settings and followed live.
+     * @property hideFromRecents whether the window must be secure while this document is shown (S4,
+     *   ADR 0017): it was opened with its password and the user did not turn the setting off; followed
+     *   live. The screen applies it to the window, the ViewModel never touches it.
      * @property rotation rotation of the display of this document (F27, ADR 0032), kept with its
      *   reading position; [PageRotation.NONE] until the user turns the pages.
      */
@@ -87,6 +90,7 @@ sealed interface ReaderUiState {
         val keepScreenOn: Boolean = AppSettings.DEFAULT_KEEP_SCREEN_ON,
         val lockOrientation: Boolean = AppSettings.DEFAULT_LOCK_ORIENTATION,
         val rotation: PageRotation = PageRotation.NONE,
+        val hideFromRecents: Boolean = false,
     ) : ReaderUiState {
         /**
          * Sizes of the pages as they are shown, turned by [rotation] (F27, ADR 0032): what the views

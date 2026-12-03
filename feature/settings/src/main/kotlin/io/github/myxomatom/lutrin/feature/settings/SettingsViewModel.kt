@@ -16,6 +16,7 @@ import io.github.myxomatom.lutrin.core.domain.settings.SetAppLanguageUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetAppThemeUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetDynamicColorUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetFollowDarkThemeUseCase
+import io.github.myxomatom.lutrin.core.domain.settings.SetHideProtectedFromRecentsUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetIgnoreDocumentRestrictionsUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetKeepScreenOnUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetPagePreviewUseCase
@@ -52,6 +53,8 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * @property appLanguage the language chosen for the app (F19, ADR 0029); `null` while it is read,
  *   and when the system does not let the app choose its language (before Android 13): the row is
  *   then not shown.
+ * @property hideProtectedFromRecents whether a document opened with its password hides its preview in
+ *   the recent apps and blocks screenshots while it is read (S4, ADR 0017); on by default.
  * @property localCopy the local copy of documents received with a temporary access (ADR 0033).
  */
 data class SettingsUiState(
@@ -64,6 +67,7 @@ data class SettingsUiState(
     val followDarkTheme: Boolean = false,
     val keepScreenOn: Boolean = AppSettings.DEFAULT_KEEP_SCREEN_ON,
     val appLanguage: AppLanguage? = null,
+    val hideProtectedFromRecents: Boolean = AppSettings.DEFAULT_HIDE_PROTECTED_FROM_RECENTS,
     val localCopy: LocalCopyUiState = LocalCopyUiState(),
 )
 
@@ -81,6 +85,8 @@ data class SettingsUiState(
  * @param setAppTheme stores the theme of the interface (ADR 0028).
  * @param setFollowDarkTheme stores whether documents follow the dark theme (ADR 0028).
  * @param setKeepScreenOn stores whether the screen stays on in the reader (ADR 0029).
+ * @param setHideProtectedFromRecents stores whether protected documents are hidden from the recent apps
+ *   (S4, ADR 0017).
  * @param getAppLanguage reads the language chosen for the app, kept by the system (ADR 0029).
  * @param setAppLanguage changes the language of the app (ADR 0029).
  * @param localCopy the settings of the local copy (ADR 0033).
@@ -99,6 +105,7 @@ class SettingsViewModel @Inject constructor(
     private val setAppTheme: SetAppThemeUseCase,
     private val setFollowDarkTheme: SetFollowDarkThemeUseCase,
     private val setKeepScreenOn: SetKeepScreenOnUseCase,
+    private val setHideProtectedFromRecents: SetHideProtectedFromRecentsUseCase,
     private val getAppLanguage: GetAppLanguageUseCase,
     private val setAppLanguage: SetAppLanguageUseCase,
     private val localCopy: LocalCopySettingsController,
@@ -125,6 +132,7 @@ class SettingsViewModel @Inject constructor(
                 followDarkTheme = settings.documentColors.followDarkTheme,
                 keepScreenOn = settings.keepScreenOn,
                 appLanguage = language,
+                hideProtectedFromRecents = settings.hideProtectedFromRecents,
                 localCopy = copies,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
@@ -172,6 +180,16 @@ class SettingsViewModel @Inject constructor(
      */
     fun onKeepScreenOnChange(enabled: Boolean) {
         viewModelScope.launch { setKeepScreenOn(enabled) }
+    }
+
+    /**
+     * Chooses whether a document opened with its password hides its preview in the recent apps and
+     * blocks screenshots while it is read (S4, ADR 0017); an open reader follows at once.
+     *
+     * @param enabled whether such documents make the window secure.
+     */
+    fun onHideProtectedFromRecentsChange(enabled: Boolean) {
+        viewModelScope.launch { setHideProtectedFromRecents(enabled) }
     }
 
     /**

@@ -3,6 +3,7 @@ package io.github.myxomatom.lutrin.feature.reader.ui
 
 import android.content.pm.ActivityInfo
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ class ReaderWindowTest {
     private var readerShown by mutableStateOf(true)
     private var lock by mutableStateOf(false)
     private var keepOn by mutableStateOf(false)
+    private var secure by mutableStateOf(false)
     private var contentView: View? = null
 
     private fun show() {
@@ -32,6 +34,7 @@ class ReaderWindowTest {
             if (readerShown) {
                 OrientationLock(lock)
                 KeepScreenOn(keepOn)
+                SecureWindow(secure)
             }
         }
         composeRule.waitForIdle()
@@ -120,5 +123,54 @@ class ReaderWindowTest {
         composeRule.waitForIdle()
 
         assertThat(contentView?.keepScreenOn).isFalse()
+    }
+
+    private val isSecure: Boolean
+        get() = composeRule.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+    @Test
+    fun `the window is not secure by default`() {
+        show()
+
+        assertThat(isSecure).isFalse()
+    }
+
+    @Test
+    fun `the window is secure while the reader asks for it and follows the setting`() {
+        secure = true
+        show()
+        assertThat(isSecure).isTrue()
+
+        secure = false
+        composeRule.waitForIdle()
+        assertThat(isSecure).isFalse()
+
+        secure = true
+        composeRule.waitForIdle()
+        assertThat(isSecure).isTrue()
+    }
+
+    @Test
+    fun `leaving the reader makes the window ordinary again`() {
+        secure = true
+        show()
+        assertThat(isSecure).isTrue()
+
+        readerShown = false
+        composeRule.waitForIdle()
+
+        assertThat(isSecure).isFalse()
+    }
+
+    @Test
+    fun `a window already secure before the reader stays secure after it`() {
+        composeRule.activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        secure = true
+        show()
+
+        readerShown = false
+        composeRule.waitForIdle()
+
+        assertThat(isSecure).isTrue()
     }
 }

@@ -141,6 +141,12 @@ document à accès temporaire est copié (SHA-256, dédoublonné) dans `filesDir
 dossier choisi, et reste dans les récents tant que sa copie existe. Essais sur appareil en §2.11 de
 `verification-appareil-m5.md` (sélecteur de dossier, dossier supprimé, partage d'une copie).
 
+**Documents protégés dans les applications récentes (branche `fix/hide-protected-previews`, audit S4.1,
+ADR 0017 amendé)** : réglage E3 « Masquer les documents protégés dans les applications récentes »,
+**activé par défaut** (décision D4, 2026-12-03). Un document ouvert avec son mot de passe pose
+`FLAG_SECURE` sur la fenêtre tant que le lecteur l'affiche (`SecureWindow`, `Ready.hideFromRecents`).
+Essais sur appareil en §2.12 de `verification-appareil-m5.md`.
+
 **Toute la liste est dans [`verification-appareil-m5.md`](verification-appareil-m5.md)** (écrite le
 2026-11-27 en reprenant les essais des lots 1 à 5, de la page endommagée de la PR #52, de E4, plus
 l'accessibilité et les langues, les tests instrumentés à lancer et les benchmarks à relancer). C'est
@@ -150,6 +156,8 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
 
 - Toutes les décisions sont dans `docs/adr/` (0001 à 0033) et dans les points tranchés de
   `docs/open-questions.md`. Les plus récentes :
+  - **ADR 0017 (amendé)** : `FLAG_SECURE` pour un document protégé, derrière un réglage activé par
+    défaut ; `setRecentsScreenshotEnabled` écarté (inutile) ;
   - **ADR 0033** : copie locale facultative des documents reçus avec un accès temporaire (colonnes
     `local_copy_*`, schéma 5, genre d'accès 3, SHA-256, `FileProvider` `<id>.localcopies`, dossier
     choisi par le SAF avec retour au stockage privé, « Supprimer les copies » qui rend les entrées

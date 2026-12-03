@@ -257,6 +257,9 @@ sequenceDiagram
     VM->>R: recordOpening(isProtected = true)
 ```
 
+- Tant que le document est affiché, `Ready.hideFromRecents` (« protégé » et réglage activé) fait poser
+  `FLAG_SECURE` sur la fenêtre par `SecureWindow` (écran du lecteur) ; le ViewModel ne touche pas la
+  fenêtre (amendement de l'ADR 0017).
 - Le mot de passe n'existe que dans le champ du dialogue (`TextFieldState` non sauvegardable,
   vidé à sa disparition) et, le temps de l'appel au moteur, dans la coroutine de l'essai : jamais
   dans l'état, le `SavedStateHandle`, les arguments de navigation, Room, DataStore ni les

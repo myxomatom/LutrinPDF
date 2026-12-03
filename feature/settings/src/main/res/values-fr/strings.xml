@@ -27,6 +27,9 @@
     <string name="settings_ignore_document_restrictions">Ignorer les restrictions du document</string>
     <string name="settings_ignore_document_restrictions_summary">Permet de copier le texte et d’imprimer les documents dont l’auteur l’interdit. Respectez les droits de l’auteur.</string>
     <string name="settings_section_data">Données et confidentialité</string>
+    <!-- Secure window for documents opened with a password (S4, ADR 0017). -->
+    <string name="settings_hide_protected">Masquer les documents protégés dans les applications récentes</string>
+    <string name="settings_hide_protected_summary">L’aperçu est masqué et les captures d’écran sont bloquées pendant la lecture d’un document protégé par mot de passe.</string>
     <string name="settings_clear_recents">Vider les récents</string>
     <string name="settings_clear_recents_empty">Aucun document récent</string>
     <string name="settings_clear_recents_title">Vider les récents ?</string>

@@ -50,6 +50,10 @@ class SettingsUseCasesTest {
             (settings as MutableStateFlow).value = settings.value.copy(keepScreenOn = enabled)
         }
 
+        override suspend fun setHideProtectedFromRecents(enabled: Boolean) {
+            (settings as MutableStateFlow).value = settings.value.copy(hideProtectedFromRecents = enabled)
+        }
+
         override suspend fun setLockOrientation(enabled: Boolean) {
             (settings as MutableStateFlow).value = settings.value.copy(lockOrientation = enabled)
         }
@@ -237,6 +241,20 @@ class SettingsUseCasesTest {
 
         SetKeepScreenOnUseCase(repository)(false)
         assertThat(repository.settings.value.keepScreenOn).isFalse()
+    }
+
+    @Test
+    fun `protected documents are hidden from the recent apps by default`() {
+        assertThat(AppSettings().hideProtectedFromRecents).isTrue()
+    }
+
+    @Test
+    fun `hiding protected documents can be turned off and on`() = runTest {
+        SetHideProtectedFromRecentsUseCase(repository)(false)
+        assertThat(repository.settings.value.hideProtectedFromRecents).isFalse()
+
+        SetHideProtectedFromRecentsUseCase(repository)(true)
+        assertThat(repository.settings.value.hideProtectedFromRecents).isTrue()
     }
 
     @Test

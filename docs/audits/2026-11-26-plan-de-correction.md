@@ -59,7 +59,7 @@ F5. La documentation (B1 à B5) et l'amendement de l'ADR 0026 (X1) sont faits ai
 | 2 | `fix/render-memory` | A2, A3, A4, A5a (annulation d'un rendu en cours) | Haute |
 | 3 | `fix/reader-state-and-recents-errors` | Q1, Q2 | Moyenne |
 | 4 | `test/audit-2026-11-26` | A5b, T1, T2, T3, T4 | Moyenne |
-| 5 | `fix/incoming-uri-authority` | S1, S2, S4 (partie 2 ; la partie 1 attend D4) | Basse, S1 avant M6 : ✅ fait, voir ci-dessous |
+| 5 | `fix/incoming-uri-authority` | S1, S2, S4 | Basse, S1 avant M6 : ✅ fait (S1, S2, S4.2 PR #62 ; S4.1 PR #63) |
 | 6 | `build/quality-guards` | F4, S3, F3, F2, F1, F5 (deux PR si c'est trop gros : S3 + F3, puis le reste) | Moyenne |
 | 7 | `refactor/reader-viewmodel` | Q3, Q4 (facultatif) | Basse |
 
@@ -463,7 +463,7 @@ en plus de Robolectric : **❓ Décision D3**.
 
 ### Lot 5 — Intents entrants et vie privée
 
-**État (2026-12-03) :** S1 et S2 faits, S4 partie 2 (`mailto:`) faite ; S4 partie 1 (`FLAG_SECURE`) reste à faire après la décision D4.
+**État (2026-12-03) :** S1 et S2 faits, S4 partie 2 (`mailto:`) faite ; S4 partie 1 (`FLAG_SECURE`) faite ensuite par la PR #63 (`fix/hide-protected-previews`), après la décision D4.
 
 #### S1 — Basse (latent, à faire avant M6) — Contrôle « URI de Lutrin » contournable
 
@@ -508,8 +508,9 @@ Essai manuel facultatif sur API 26 : `adb shell am start` avec un extra sériali
 
 1. **Aperçu des récents** : aucun `FLAG_SECURE` ni `setRecentsScreenshotEnabled(false)` dans le
    dépôt (grep). Un document ouvert avec son mot de passe apparaît dans la vignette des
-   applications récentes. Comportement : **❓ Décision D4**. Mise en œuvre une fois la décision
-   prise :
+   applications récentes. Comportement : **décision D4 tranchée par l'utilisateur le 2026-12-03** :
+   `FLAG_SECURE` derrière un réglage E3, activé par défaut (fait, PR `fix/hide-protected-previews`,
+   ADR 0017 amendé). Mise en œuvre :
    - dans `ReaderScreen`, un `DisposableEffect(isProtected)` qui pose le drapeau sur la fenêtre
      de l'activité (`LocalActivity`) et le retire en quittant ;
    - le ViewModel expose seulement `isProtected` dans l'état, et ne touche jamais la fenêtre ;
@@ -689,7 +690,7 @@ Aucun changement de comportement : les tests existants et les captures ne bougen
 | D1 | A1 : une page illisible est-elle seulement vierge, ou affiche-t-elle un texte du genre « Cette page ne peut pas être affichée » ? | Avec un texte, il faut une chaîne FR et EN, de nouvelles captures (clair, sombre, police 200 %) et un ADR, aucune maquette n'existant pour cet état. La page vierge suffit pour SPEC §3 |
 | D2 | Q2 : faut-il afficher un message quand « Retirer des récents » ou « Vider les récents » échoue faute de stockage ? | Aujourd'hui, rien ne s'affiche. Un message demande des chaînes FR et EN et un test d'écran. Sinon, comportement inchangé avec des types d'erreur explicites |
 | D3 | T4 : les écrans de `feature:*` doivent-ils avoir des tests Compose instrumentés en plus des tests Robolectric ? | AGENTS §5.1 place les tests UI dans `src/androidTest`, mais le projet les écrit sous Robolectric (plus rapide, captures). Si Robolectric suffit, le noter dans un ADR ou dans AGENTS |
-| D4 | S4 : pour un document protégé, `FLAG_SECURE` (pas de capture d'écran, pas de partage d'écran, vignette des récents masquée), `setRecentsScreenshotEnabled(false)` (API 33+, vignette masquée seulement), ou rien, la limite étant documentée dans l'ADR 0017 ? | `FLAG_SECURE` gêne l'utilisateur qui veut capturer son propre document, et les essais manuels. Faut-il un réglage dans E3 ? |
+| D4 (✅ tranché le 2026-12-03 : `FLAG_SECURE` derrière un réglage E3, activé par défaut) | S4 : pour un document protégé, `FLAG_SECURE` (pas de capture d'écran, pas de partage d'écran, vignette des récents masquée), `setRecentsScreenshotEnabled(false)` (API 33+, vignette masquée seulement), ou rien, la limite étant documentée dans l'ADR 0017 ? | `FLAG_SECURE` gêne l'utilisateur qui veut capturer son propre document, et les essais manuels. Faut-il un réglage dans E3 ? |
 | D5 | F3 : si un outil de debug (LeakCanary) ajoute une permission non réseau au manifeste debug, faut-il l'accepter dans une liste blanche propre au debug, la retirer avec `tools:node="remove"`, ou retirer l'outil ? | Les permissions réseau restent interdites partout (AGENTS §1.2) |
 | D6 | F1 : si aucune piste ne supprime l'avertissement Dokka de `:app`, faut-il garder l'exception, documentée dans un ADR avec un signalement amont, ou rendre `:dokkaGenerate` bloquant malgré tout ? | AGENTS §6 exige « sans avertissement » |
 | D7 | F5 : faut-il abaisser `LongMethod` à 30, et donc découper les composables (Q3), ou garder 40 en l'inscrivant comme écart dans un ADR ? | Avant de décider, compter les fonctions concernées en lançant detekt avec un seuil à 30 sur une copie locale |

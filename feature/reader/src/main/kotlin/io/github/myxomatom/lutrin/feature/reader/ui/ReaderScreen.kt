@@ -249,6 +249,7 @@ private fun ReaderContent(
     ImmersiveMode(enabled = !controlsVisible)
     OrientationLock(state.lockOrientation)
     KeepScreenOn(state.keepScreenOn)
+    SecureWindow(state.hideFromRecents)
     OutlineHost(
         state = state,
         navigator = navigator,

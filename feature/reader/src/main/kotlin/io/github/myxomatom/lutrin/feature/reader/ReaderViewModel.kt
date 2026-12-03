@@ -199,6 +199,7 @@ constructor(
                     chosenFitMode = settings.chosenFitMode,
                     keepScreenOn = settings.keepScreenOn,
                     lockOrientation = settings.lockOrientation,
+                    hideFromRecents = isProtected && settings.hideProtectedFromRecents,
                     rotation = rotation,
                 )
             } else {

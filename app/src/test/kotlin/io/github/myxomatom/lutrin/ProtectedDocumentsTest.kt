@@ -4,6 +4,7 @@ package io.github.myxomatom.lutrin
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -24,6 +25,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocumentsRepository
+import io.github.myxomatom.lutrin.core.domain.settings.SettingsRepository
 import io.github.myxomatom.lutrin.core.testing.A4
 import io.github.myxomatom.lutrin.core.testing.FakePdfDocument
 import io.github.myxomatom.lutrin.core.testing.FakePdfEngine
@@ -58,6 +60,9 @@ class ProtectedDocumentsTest {
 
     @Inject
     lateinit var recents: RecentDocumentsRepository
+
+    @Inject
+    lateinit var settings: SettingsRepository
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val controllers = mutableListOf<ActivityController<MainActivity>>()
@@ -188,6 +193,55 @@ class ProtectedDocumentsTest {
         // The library shows the row without opening the document to draw it.
         assertThat(engine.openedSources).hasSize(openings)
         assertThat(runBlocking { recents.findByUri(DOCUMENT) }?.thumbnailPath).isNull()
+    }
+
+    private fun ActivityController<MainActivity>.isSecure(): Boolean =
+        get().window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+    private fun openWithPassword(): ActivityController<MainActivity> = launch(view()).also {
+        waitForText("Protected document")
+        typePassword(PASSWORD)
+        composeRule.onNodeWithText("Open").performClick()
+        assertReaderShows(page = 1)
+    }
+
+    @Test
+    fun `the window is secure while a protected document is read and ordinary back in the library`() {
+        openWithPassword().finishActivity()
+        // From the library this time: Back from the reader returns to it.
+        val activity = launch(launcher())
+        waitForText("Relevé de compte")
+        assertThat(activity.isSecure()).isFalse()
+        composeRule.onNodeWithText("Relevé de compte").performClick()
+        waitForText("Protected document")
+        typePassword(PASSWORD)
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        assertReaderShows(page = 1)
+        composeRule.waitUntil(TIMEOUT_MS) { activity.isSecure() }
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("RESUME READING")
+        composeRule.waitUntil(TIMEOUT_MS) { !activity.isSecure() }
+    }
+
+    @Test
+    fun `the window stays ordinary for a protected document when the setting is off`() {
+        runBlocking { settings.setHideProtectedFromRecents(false) }
+
+        val activity = openWithPassword()
+
+        assertThat(activity.isSecure()).isFalse()
+    }
+
+    @Test
+    fun `the window stays ordinary for a document without a password`() {
+        engine.password = null
+
+        val activity = launch(view())
+        assertReaderShows(page = 1)
+
+        assertThat(activity.isSecure()).isFalse()
     }
 
     private companion object {

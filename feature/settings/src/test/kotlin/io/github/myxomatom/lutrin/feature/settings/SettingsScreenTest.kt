@@ -47,6 +47,7 @@ class SettingsScreenTest {
     private val themeChanges = mutableListOf<AppTheme>()
     private val followChanges = mutableListOf<Boolean>()
     private val keepOnChanges = mutableListOf<Boolean>()
+    private val hideChanges = mutableListOf<Boolean>()
     private val languageChanges = mutableListOf<AppLanguage>()
 
     private fun show(state: SettingsUiState, supported: Boolean = true) {
@@ -64,6 +65,7 @@ class SettingsScreenTest {
                     onAppThemeChange = { themeChanges += it },
                     onFollowDarkThemeChange = { followChanges += it },
                     onKeepScreenOnChange = { keepOnChanges += it },
+                    onHideProtectedFromRecentsChange = { hideChanges += it },
                     onAppLanguageChange = { languageChanges += it },
                 )
             }
@@ -436,6 +438,64 @@ class SettingsScreenTest {
 
         composeRule.onNode(isToggleable() and hasText("Garder l’écran allumé")).performScrollTo().assertIsOff()
         composeRule.onNodeWithText("Pendant la lecture d’un document").assertExists()
+    }
+
+    @Test
+    fun `protected documents are hidden from the recent apps by default, with its explanation`() {
+        show(SettingsUiState(loading = false))
+
+        composeRule
+            .onNode(isToggleable() and hasText("Hide protected documents in recent apps"))
+            .performScrollTo()
+            .assertIsOn()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        composeRule
+            .onNodeWithText(
+                "The preview is hidden and screenshots are blocked while you read a password-protected document.",
+            ).assertExists()
+    }
+
+    @Test
+    fun `tapping the row stops hiding protected documents, without touching the other settings`() {
+        show(SettingsUiState(loading = false))
+
+        composeRule
+            .onNode(isToggleable() and hasText("Hide protected documents in recent apps"))
+            .performScrollTo()
+            .performClick()
+
+        assertThat(hideChanges).containsExactly(false)
+        assertThat(keepOnChanges).isEmpty()
+        assertThat(copyChanges).isEmpty()
+    }
+
+    @Test
+    fun `a stored choice not to hide protected documents is shown`() {
+        show(SettingsUiState(loading = false, hideProtectedFromRecents = false))
+
+        composeRule
+            .onNode(isToggleable() and hasText("Hide protected documents in recent apps"))
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+
+        assertThat(hideChanges).containsExactly(true)
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `hiding protected documents is translated in French`() {
+        show(SettingsUiState(loading = false))
+
+        composeRule
+            .onNode(isToggleable() and hasText("Masquer les documents protégés dans les applications récentes"))
+            .performScrollTo()
+            .assertIsOn()
+        composeRule
+            .onNodeWithText(
+                "L’aperçu est masqué et les captures d’écran sont bloquées pendant la lecture " +
+                    "d’un document protégé par mot de passe.",
+            ).assertExists()
     }
 
     @Test

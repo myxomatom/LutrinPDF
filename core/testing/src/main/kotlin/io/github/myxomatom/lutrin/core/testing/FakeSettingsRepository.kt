@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * @param initial settings before any change.
  */
+// One setter per setting, like the repository it fakes.
+@Suppress("TooManyFunctions")
 class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {
     private val state = MutableStateFlow(initial)
 
@@ -64,6 +66,11 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     /** Changes the keep-screen-on setting in memory; [settings] emits the new value at once. */
     override suspend fun setKeepScreenOn(enabled: Boolean) {
         state.value = state.value.copy(keepScreenOn = enabled)
+    }
+
+    /** Changes the hiding of protected documents in memory; [settings] emits the new value at once. */
+    override suspend fun setHideProtectedFromRecents(enabled: Boolean) {
+        state.value = state.value.copy(hideProtectedFromRecents = enabled)
     }
 
     /** Changes the orientation lock in memory; [settings] emits the new value at once. */

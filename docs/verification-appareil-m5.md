@@ -301,6 +301,26 @@ fournisseurs et les autorisations ne sont pas reproduits par les tests JVM). Not
       et s'atteignent ;
 - [ ] `adb logcat | grep -i lutrin` pendant une copie (build release) : aucun nom de fichier ni chemin.
 
+### 2.12 Documents protégés masqués dans les applications récentes (audit S4, ADR 0017 amendé)
+
+Branche `fix/hide-protected-previews`. Sur un vrai téléphone : les applications récentes et les
+captures d'écran ne sont pas reproduites par les tests JVM. Noter l'appareil et la version d'Android.
+
+- [ ] **Par défaut** : Paramètres › « Données et confidentialité » : « Masquer les documents
+      protégés dans les applications récentes » est **activé**, avec son explication ;
+- [ ] ouvrir un PDF chiffré (mot de passe saisi), puis ouvrir les **applications récentes** : l'aperçu
+      de Lutrin est **vierge** ; revenir dans l'application : le document est intact ;
+- [ ] pendant la lecture de ce document, **capture d'écran** (boutons) : bloquée (« Impossible de
+      prendre une capture d'écran… ») ou image noire selon l'appareil ;
+- [ ] retour à la bibliothèque, puis applications récentes : l'aperçu **montre** la bibliothèque, et une
+      capture d'écran fonctionne ;
+- [ ] un **PDF non protégé** (même restreint par son auteur) : aperçu visible, capture possible ;
+- [ ] **désactiver le réglage**, rouvrir le PDF protégé : aperçu visible, capture possible ;
+- [ ] réglage coupé **pendant** la lecture (paramètres ouverts par la bibliothèque, puis retour au
+      document) : suit ; rotation de l'écran pendant la lecture : le drapeau reste posé ;
+- [ ] avec TalkBack, à 200 % de police et en thème sombre : la ligne se lit et s'atteint ;
+- [ ] sur un appareil sous Android 12 ou moins, et sur un Android 13 ou plus : même comportement.
+
 ## 3. Benchmarks et Baseline Profile à relancer
 
 Le lot de clôture n'a touché ni le Baseline Profile ni les benchmarks. M5 a ajouté du travail dans le

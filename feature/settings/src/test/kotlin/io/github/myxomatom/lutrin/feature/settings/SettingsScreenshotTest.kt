@@ -40,6 +40,7 @@ class SettingsScreenshotTest {
         appTheme: AppTheme = AppTheme.SYSTEM,
         followDarkTheme: Boolean = false,
         localCopy: LocalCopyUiState = LocalCopyUiState(),
+        hideProtectedFromRecents: Boolean = true,
     ) {
         composeRule.setContent {
             LutrinTheme(darkTheme = darkTheme, dynamicColor = false) {
@@ -53,6 +54,7 @@ class SettingsScreenshotTest {
                         followDarkTheme = followDarkTheme,
                         appLanguage = AppLanguage.SYSTEM,
                         localCopy = localCopy,
+                        hideProtectedFromRecents = hideProtectedFromRecents,
                     ),
                     dynamicColorSupported = true,
                     onDynamicColorChange = {},
@@ -177,7 +179,35 @@ class SettingsScreenshotTest {
     @Test
     fun localCopyFolderLost() = captureLocalCopy("settings_local_copy_lost_light", DELETE_COPIES_EN, lost = true)
 
+    /** « Masquer les documents protégés… » (S4, ADR 0017), scrolled to its row in « Data and privacy ». */
+    private fun captureHideProtected(name: String, label: String, darkTheme: Boolean = false, hide: Boolean = true) {
+        show(recentCount = RECENT_COUNT, darkTheme = darkTheme, hideProtectedFromRecents = hide)
+        composeRule.onNodeWithText(label).performScrollTo()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    @Test
+    fun hideProtected() = captureHideProtected("settings_hide_protected_light", HIDE_EN)
+
+    @Test
+    fun hideProtectedOff() = captureHideProtected("settings_hide_protected_off_light", HIDE_EN, hide = false)
+
+    @Test
+    fun hideProtectedDark() = captureHideProtected("settings_hide_protected_dark", HIDE_EN, darkTheme = true)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun hideProtectedLargeFont() = captureHideProtected("settings_hide_protected_light_font200", HIDE_EN)
+
+    @Test
+    @Config(qualifiers = "+fr")
+    fun hideProtectedFrench() = captureHideProtected("settings_hide_protected_light_fr", HIDE_FR)
+
     private companion object {
+        const val HIDE_EN = "Hide protected documents in recent apps"
+        const val HIDE_FR = "Masquer les documents protégés dans les applications récentes"
+
         const val RECENT_COUNT = 6
         const val COPIES_SIZE = 12_345_678L
         const val DELETE_COPIES_EN = "Delete the copies"
