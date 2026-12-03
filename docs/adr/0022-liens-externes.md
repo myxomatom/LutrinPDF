@@ -107,3 +107,10 @@ de défilement, au zoom ; et comment rendre les liens accessibles avec TalkBack.
     demanderait une déclaration `<queries>`) : l'échec est signalé après coup.
 - Actions de suivi : essais sur appareil (navigateur, messagerie pour `mailto`, absence
   d'application) ; `links_internal_external.pdf` couvre les cas du jeu de test.
+
+## Amendement du 2026-12-03 : `mailto:` avec pièce jointe
+
+Un `mailto:` dont la requête contient un paramètre `attach` ou `attachment` est refusé : certaines
+applications de messagerie joignent alors le fichier ou le chemin local qu'il désigne. Le nom du
+paramètre est décodé (pourcent) avant la comparaison, sans tenir compte de la casse (`%61ttach`,
+`ATTACH`). Les autres paramètres (`subject`, `body`, `cc`…) restent acceptés. Audit S4, partie 2.

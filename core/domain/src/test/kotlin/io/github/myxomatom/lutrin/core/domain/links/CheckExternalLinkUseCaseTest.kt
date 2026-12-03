@@ -75,6 +75,32 @@ class CheckExternalLinkUseCaseTest {
     }
 
     @Test
+    fun `refuses a mailto link that attaches a file`() {
+        listOf(
+            "mailto:a@b.c?attach=/sdcard/x",
+            "mailto:a@b.c?ATTACH=/sdcard/x",
+            "mailto:a@b.c?subject=x&attachment=y",
+            "mailto:a@b.c?subject=x&Attachment=y",
+            "mailto:a@b.c?%61ttach=/sdcard/x",
+            "mailto:a@b.c?att%41chment=y",
+            "mailto:?attach=file:///data/x",
+            "mailto:a@b.c?attach",
+            "mailto:a@b.c?x=1&attach=y#frag",
+        ).forEach { assertThat(check(it)).isEqualTo(ExternalLinkCheck.Refused) }
+    }
+
+    @Test
+    fun `accepts a mailto link without attachment`() {
+        listOf(
+            "mailto:a@b.c?subject=Bonjour",
+            "mailto:a@b.c?subject=attach",
+            "mailto:a@b.c?body=attach=1",
+            "mailto:a@b.c?attached=1",
+            "mailto:attach@b.c",
+        ).forEach { assertThat(check(it)).isInstanceOf(ExternalLinkCheck.Allowed::class.java) }
+    }
+
+    @Test
     fun `refuses a link longer than the limit`() {
         val long = "https://example.org/" + "a".repeat(MAX_EXTERNAL_LINK_LENGTH)
 

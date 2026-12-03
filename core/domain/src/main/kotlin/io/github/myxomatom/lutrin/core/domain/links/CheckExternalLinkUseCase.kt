@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.myxomatom.lutrin.core.domain.links
 
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import javax.inject.Inject
 
@@ -12,6 +13,9 @@ const val MAX_EXTERNAL_LINK_LENGTH: Int = 8_192
 
 /** Schemes opened by another app, after confirmation (F09, ADR 0022). */
 private val ALLOWED_SCHEMES = setOf("http", "https", "mailto")
+
+/** The scheme of e-mail links. */
+private const val MAILTO_SCHEME = "mailto"
 
 /** Schemes whose address must name a host (`scheme://host…`). */
 private val SCHEMES_WITH_HOST = setOf("http", "https")
@@ -27,6 +31,21 @@ private val AUTHORITY_END = charArrayOf('/', '?', '#')
 
 /** Separator of the user information in an authority. */
 private const val USER_INFO_END = '@'
+
+/** Query parameters of a `mailto:` link that make the mail app attach a file or a local path. */
+private val MAILTO_ATTACHMENT_PARAMETERS = setOf("attach", "attachment")
+
+/** Separator of the query in a URI. */
+private const val QUERY_START = '?'
+
+/** Separator of the fragment in a URI. */
+private const val FRAGMENT_START = '#'
+
+/** Separator of the parameters in a query. */
+private const val PARAMETER_SEPARATOR = '&'
+
+/** Separator of a parameter name and its value. */
+private const val VALUE_START = '='
 
 /** Separator of the port in an authority. */
 private const val PORT_START = ':'
@@ -86,7 +105,21 @@ class CheckExternalLinkUseCase @Inject constructor() {
             link.none(::isForbiddenChar) &&
             scheme in ALLOWED_SCHEMES &&
             rest.isNotEmpty() &&
-            (scheme !in SCHEMES_WITH_HOST || hasHost(rest))
+            (scheme !in SCHEMES_WITH_HOST || hasHost(rest)) &&
+            !(scheme == MAILTO_SCHEME && attachesFile(rest))
+    }
+
+    /**
+     * Whether the query of a `mailto:` address holds an `attach` or `attachment` parameter: some
+     * mail apps would attach the file it names (a local path or a `file:` URI) to the message.
+     * The name is percent-decoded first, so that `%61ttach` does not slip through.
+     */
+    private fun attachesFile(rest: String): Boolean {
+        val query = rest.substringBefore(FRAGMENT_START).substringAfter(QUERY_START, missingDelimiterValue = "")
+        return query.split(PARAMETER_SEPARATOR).any { parameter ->
+            val name = percentDecode(parameter.substringBefore(VALUE_START)).lowercase(Locale.ROOT)
+            name in MAILTO_ATTACHMENT_PARAMETERS
+        }
     }
 
     /** RFC 3986 §3.1: a letter, then letters, digits, `+`, `-` or `.`. */
@@ -118,4 +151,35 @@ class CheckExternalLinkUseCase @Inject constructor() {
 private fun String.substringBefore(chars: CharArray): String {
     val end = indexOfAny(chars)
     return if (end < 0) this else substring(0, end)
+}
+
+/** Start of a percent escape, followed by [ESCAPE_DIGITS] hexadecimal digits. */
+private const val ESCAPE_START = '%'
+
+/** Number of hexadecimal digits of a percent escape. */
+private const val ESCAPE_DIGITS = 2
+
+/** Radix of the digits of a percent escape. */
+private const val HEX_RADIX = 16
+
+/**
+ * Decodes the `%XX` escapes of [text] as UTF-8; a malformed escape is kept as written, and `+`
+ * stays a plus.
+ */
+private fun percentDecode(text: String): String {
+    val bytes = ByteArrayOutputStream()
+    var index = 0
+    while (index < text.length) {
+        val end = index + 1 + ESCAPE_DIGITS
+        val isEscape = text[index] == ESCAPE_START && end <= text.length
+        val code = if (isEscape) text.substring(index + 1, end).toIntOrNull(HEX_RADIX) else null
+        if (code != null) {
+            bytes.write(code)
+            index = end
+        } else {
+            bytes.write(text[index].toString().toByteArray(Charsets.UTF_8))
+            index++
+        }
+    }
+    return bytes.toString(Charsets.UTF_8.name())
 }
