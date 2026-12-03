@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The only files served by the FileProvider of the app: the local copies (ADR 0033). The name is
+     the first segment of their URIs (FileProviderCopyUris.ROOT_NAME). -->
+<paths>
+    <files-path
+        name="local_copies"
+        path="local_copies/" />
+</paths>

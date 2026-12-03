@@ -135,6 +135,36 @@ class LutrinDatabaseMigrationTest {
     }
 
     @Test
+    fun `version 5 keeps every entry of version 4, none of them with a local copy`() {
+        helper.createDatabase(4).apply {
+            insertVersion1Entry("a", thumbnail = "a-2000.png")
+            execSQL(
+                "UPDATE recent_documents SET rotation = 90, last_page = 5, access_grant = 2 WHERE document_id = 'a'",
+            )
+            insertVersion1Entry("b", thumbnail = null)
+            execSQL("UPDATE recent_documents SET access_grant = 1 WHERE document_id = 'b'")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(5)
+
+        assertThat(migrated.entries())
+            .containsExactly(
+                listOf("a", "Contrat de location", 5, "a-2000.png", 0),
+                listOf("b", "Contrat de location", 3, null, 0),
+            ).inOrder()
+        assertThat(migrated.rotations()).containsExactly(90, 0).inOrder()
+        assertThat(migrated.accessGrants()).containsExactly(2, 1).inOrder()
+        val copies =
+            migrated.prepare(
+                "SELECT COUNT(*) FROM recent_documents WHERE local_copy_sha256 IS NULL AND local_copy_uri IS NULL " +
+                    "AND local_copy_size IS NULL",
+            ).use { statement -> statement.step().let { statement.getInt(0) } }
+        assertThat(copies).isEqualTo(2)
+        migrated.close()
+    }
+
+    @Test
     fun `a database of version 1 reaches the current version`() {
         helper.createDatabase(1).apply {
             insertVersion1Entry("a", thumbnail = null)

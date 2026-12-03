@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
  * by opening date, then by identifier so that equal dates keep a stable order.
  */
 @Dao
+@Suppress("TooManyFunctions") // One query per operation of the repository.
 internal interface RecentDocumentDao {
     /** Every entry, most recent first; emits again whenever the table changes. */
     @Query("SELECT * FROM recent_documents ORDER BY last_opened_at DESC, document_id")
@@ -79,4 +80,57 @@ internal interface RecentDocumentDao {
             "WHERE document_id = :documentId AND is_protected = 0",
     )
     suspend fun updateThumbnail(documentId: String, thumbnailFile: String?, drawnAt: Long?): Int
+
+    /**
+     * An entry whose local copy has this digest, to reuse its copy (ADR 0033), or `null`.
+     *
+     * @param sha256 SHA-256 of the content, in lowercase hexadecimal.
+     */
+    @Query("SELECT * FROM recent_documents WHERE local_copy_sha256 = :sha256 LIMIT 1")
+    suspend fun findByLocalCopy(sha256: String): RecentDocumentEntity?
+
+    /**
+     * Number of entries that use the local copy of this digest: the copy is deleted when it drops
+     * to 0 (ADR 0033).
+     */
+    @Query("SELECT COUNT(*) FROM recent_documents WHERE local_copy_sha256 = :sha256")
+    suspend fun countLocalCopyUsers(sha256: String): Int
+
+    /** Every entry that has a local copy. */
+    @Query("SELECT * FROM recent_documents WHERE local_copy_sha256 IS NOT NULL")
+    suspend fun findWithLocalCopy(): List<RecentDocumentEntity>
+
+    /**
+     * Makes a temporary entry read from its local copy (ADR 0033). An entry whose access is not
+     * temporary any more (picked meanwhile in the system picker) is left alone.
+     *
+     * @return the number of entries changed, 0 when the entry is gone or not temporary.
+     */
+    @Query(
+        "UPDATE recent_documents SET local_copy_sha256 = :sha256, local_copy_uri = :copyUri, " +
+            "local_copy_size = :size, access_grant = 3 WHERE document_id = :documentId AND access_grant = 2",
+    )
+    suspend fun attachLocalCopy(documentId: String, sha256: String, copyUri: String, size: Long): Int
+
+    /**
+     * Forgets every local copy: the entries that relied on one are temporary again (ADR 0033).
+     *
+     * @return the number of entries changed.
+     */
+    @Query(
+        "UPDATE recent_documents SET local_copy_sha256 = NULL, local_copy_uri = NULL, local_copy_size = NULL, " +
+            "access_grant = CASE WHEN access_grant = 3 THEN 2 ELSE access_grant END " +
+            "WHERE local_copy_sha256 IS NOT NULL",
+    )
+    suspend fun detachLocalCopies(): Int
+
+    /**
+     * Bytes taken by the local copies, each copy counted once however many entries use it; `null`
+     * when there is none. Emits again whenever the table changes.
+     */
+    @Query(
+        "SELECT SUM(local_copy_size) FROM (SELECT DISTINCT local_copy_sha256, local_copy_size " +
+            "FROM recent_documents WHERE local_copy_sha256 IS NOT NULL)",
+    )
+    fun observeLocalCopiesSize(): Flow<Long?>
 }

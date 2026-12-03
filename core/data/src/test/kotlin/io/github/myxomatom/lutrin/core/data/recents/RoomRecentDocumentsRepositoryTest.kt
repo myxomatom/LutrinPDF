@@ -110,6 +110,7 @@ class RoomRecentDocumentsRepositoryTest {
             access = documentAccess,
             thumbnails = ThumbnailStore(thumbnailDirectory),
             renderer = renderer,
+            copies = FakeLocalCopyStore(folder.root),
             clock = clock,
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )

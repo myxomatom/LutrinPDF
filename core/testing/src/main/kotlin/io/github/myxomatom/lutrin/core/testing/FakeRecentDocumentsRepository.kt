@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.myxomatom.lutrin.core.testing
 
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyResult
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import io.github.myxomatom.lutrin.core.domain.recents.DocumentOpening
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocument
@@ -23,6 +24,7 @@ val FAKE_NOW: Instant = Instant.parse("2026-11-09T20:41:00Z")
  * @param initial entries before any change, most recent first.
  * @property clock date given to recorded openings.
  */
+@Suppress("TooManyFunctions") // Implements every operation of the repository.
 class FakeRecentDocumentsRepository(
     initial: List<RecentDocument> = emptyList(),
     var clock: Clock = Clock.fixed(FAKE_NOW, ZoneOffset.UTC),
@@ -52,6 +54,25 @@ class FakeRecentDocumentsRepository(
 
     /** Number of calls to [purgeInaccessible]. */
     var purgeCount: Int = 0
+        private set
+
+    /** Every call to [keepLocalCopy], in order, as `(uri, folder)`. */
+    val copyRequests: MutableList<Pair<String, String?>> = CopyOnWriteArrayList()
+
+    /** URIs of the local copies, by URI of the entry: what [readableUri] answers. */
+    val localCopies: MutableMap<String, String> = mutableMapOf()
+
+    /**
+     * What [keepLocalCopy] answers; a copy is recorded only for [LocalCopyResult.Copied] and
+     * [LocalCopyResult.Reused].
+     */
+    var copyResult: LocalCopyResult = LocalCopyResult.Copied
+
+    /** Bytes taken by the copies, as [localCopiesSize] emits them; set it to simulate copies. */
+    val copiesSize: MutableStateFlow<Long> = MutableStateFlow(0L)
+
+    /** Number of calls to [deleteLocalCopies]. */
+    var deleteCopiesCount: Int = 0
         private set
 
     /** Number of calls to [clear]. */
@@ -146,6 +167,40 @@ class FakeRecentDocumentsRepository(
      */
     override suspend fun purgeInaccessible(): Int {
         purgeCount++
+        val before = state.value
+        state.value = before.filterNot { it.isTemporary && it.uri in inaccessibleUris }
+        return before.size - state.value.size
+    }
+
+    /**
+     * Records the call in [copyRequests] and answers [copyResult]. A temporary entry that gets a
+     * copy is then read from it ([readableUri]) and no longer temporary, like the real one.
+     */
+    override suspend fun keepLocalCopy(uri: String, folder: String?): LocalCopyResult {
+        copyRequests += uri to folder
+        val copied = copyResult == LocalCopyResult.Copied || copyResult == LocalCopyResult.Reused
+        val entry = findByUri(uri)?.takeIf { it.isTemporary }
+        if (!copied || entry == null) return if (entry == null) LocalCopyResult.NotNeeded else copyResult
+        localCopies[uri] = "content://fake.localcopies/${entry.documentId}.pdf"
+        state.value = state.value.map { if (it.uri == uri) it.copy(isTemporary = false, hasLocalCopy = true) else it }
+        return copyResult
+    }
+
+    /** The URI of the copy recorded in [localCopies], otherwise [uri]. */
+    override suspend fun readableUri(uri: String): String = localCopies[uri] ?: uri
+
+    /** Emits [copiesSize]. */
+    override val localCopiesSize: StateFlow<Long> = copiesSize
+
+    /**
+     * Counts the call in [deleteCopiesCount], forgets every copy and empties [copiesSize]: the
+     * entries that relied on one are temporary again, and those in [inaccessibleUris] leave.
+     */
+    override suspend fun deleteLocalCopies(): Int {
+        deleteCopiesCount++
+        localCopies.clear()
+        copiesSize.value = 0L
+        state.value = state.value.map { if (it.hasLocalCopy) it.copy(isTemporary = true, hasLocalCopy = false) else it }
         val before = state.value
         state.value = before.filterNot { it.isTemporary && it.uri in inaccessibleUris }
         return before.size - state.value.size

@@ -19,18 +19,28 @@ import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentInfo
 import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentNameResolver
 import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentTypeResolver
 import io.github.myxomatom.lutrin.core.data.recents.ContentResolverDocumentAccess
+import io.github.myxomatom.lutrin.core.data.recents.ContentResolverLocalCopyFolders
+import io.github.myxomatom.lutrin.core.data.recents.ContentResolverLocalCopyStore
 import io.github.myxomatom.lutrin.core.data.recents.DocumentAccess
+import io.github.myxomatom.lutrin.core.data.recents.FileProviderCopyUris
+import io.github.myxomatom.lutrin.core.data.recents.FreeSpace
+import io.github.myxomatom.lutrin.core.data.recents.LocalCopyDirectories
+import io.github.myxomatom.lutrin.core.data.recents.LocalCopyStore
 import io.github.myxomatom.lutrin.core.data.recents.PdfThumbnailRenderer
+import io.github.myxomatom.lutrin.core.data.recents.PrivateCopyUris
 import io.github.myxomatom.lutrin.core.data.recents.RecentDocumentDao
 import io.github.myxomatom.lutrin.core.data.recents.RoomRecentDocumentsRepository
 import io.github.myxomatom.lutrin.core.data.recents.ThumbnailRenderer
 import io.github.myxomatom.lutrin.core.data.recents.ThumbnailStore
+import io.github.myxomatom.lutrin.core.data.settings.DataStoreLocalCopySettingsRepository
 import io.github.myxomatom.lutrin.core.data.settings.DataStoreSettingsRepository
 import io.github.myxomatom.lutrin.core.data.settings.LocaleManagerAppLanguageController
 import io.github.myxomatom.lutrin.core.domain.dispatchers.IoDispatcher
 import io.github.myxomatom.lutrin.core.domain.document.DocumentInfoResolver
 import io.github.myxomatom.lutrin.core.domain.document.DocumentNameResolver
 import io.github.myxomatom.lutrin.core.domain.document.DocumentTypeResolver
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyFolders
+import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopySettingsRepository
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocumentsRepository
 import io.github.myxomatom.lutrin.core.domain.settings.AppLanguageController
 import io.github.myxomatom.lutrin.core.domain.settings.SettingsRepository
@@ -44,6 +54,7 @@ import kotlinx.coroutines.SupervisorJob
 /** Provides the repositories of `core:data` to the rest of the app. */
 @Module
 @InstallIn(SingletonComponent::class)
+@Suppress("TooManyFunctions") // One binding per repository or platform service of core:data.
 internal abstract class DataModule {
     /** Settings stored with DataStore. */
     @Binds
@@ -77,12 +88,33 @@ internal abstract class DataModule {
     @Binds
     abstract fun bindThumbnailRenderer(renderer: PdfThumbnailRenderer): ThumbnailRenderer
 
+    /** Settings of the local copy, in the same preferences file (ADR 0033). */
+    @Binds
+    abstract fun bindLocalCopySettingsRepository(
+        repository: DataStoreLocalCopySettingsRepository,
+    ): LocalCopySettingsRepository
+
+    /** Local copies of documents received with a temporary access (ADR 0033). */
+    @Binds
+    abstract fun bindLocalCopyStore(store: ContentResolverLocalCopyStore): LocalCopyStore
+
+    /** URIs of the copies of the private storage, served by the app's FileProvider (ADR 0033). */
+    @Binds
+    abstract fun bindPrivateCopyUris(uris: FileProviderCopyUris): PrivateCopyUris
+
+    /** Folders chosen by the user for the copies (ADR 0033). */
+    @Binds
+    abstract fun bindLocalCopyFolders(folders: ContentResolverLocalCopyFolders): LocalCopyFolders
+
     companion object {
         /** File name of the preferences, in the app's private files. */
         private const val SETTINGS_FILE = "settings"
 
         /** Directory of the thumbnails, in the app's files that are never backed up. */
         private const val THUMBNAILS_DIRECTORY = "thumbnails"
+
+        /** Directory of the temporary files of a copy being made, in the cache (ADR 0033). */
+        private const val PARTIAL_COPIES_DIRECTORY = "local_copy_partial"
 
         /** The time of the device, in its time zone. */
         @Provides
@@ -110,6 +142,22 @@ internal abstract class DataModule {
         @Provides
         fun provideThumbnailStore(@ApplicationContext context: Context): ThumbnailStore =
             ThumbnailStore(File(context.noBackupFilesDir, THUMBNAILS_DIRECTORY))
+
+        /**
+         * Where the local copies go (ADR 0033): `filesDir/local_copies`, kept because the user asked
+         * for them, excluded from every backup (ADR 0004), served by the app's FileProvider; and
+         * the temporary files of a copy being made, in `cacheDir`.
+         */
+        @Provides
+        fun provideLocalCopyDirectories(@ApplicationContext context: Context): LocalCopyDirectories =
+            LocalCopyDirectories(
+                copies = File(context.filesDir, FileProviderCopyUris.ROOT_NAME),
+                partial = File(context.cacheDir, PARTIAL_COPIES_DIRECTORY),
+            )
+
+        /** The free space of the file system, as the system reports it to the app. */
+        @Provides
+        fun provideFreeSpace(): FreeSpace = FreeSpace { it.usableSpace }
 
         /** The app's content resolver, to query the providers of documents sent by other apps. */
         @Provides

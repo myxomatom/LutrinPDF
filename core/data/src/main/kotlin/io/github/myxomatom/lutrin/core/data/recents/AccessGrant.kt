@@ -5,11 +5,13 @@ import androidx.room.TypeConverter
 
 /**
  * How this app was allowed to read the document of a recent entry, as seen when the entry was last
- * recorded (schema version 4, ADR 0015 amended). Stored as [code], so the codes are never changed
+ * recorded (schema version 4, ADR 0015 amended; [LOCAL_COPY] since ADR 0033, with no
+ * migration). Stored as [code], so the codes are never changed
  * or reused.
  *
  * @property code the value of the `access_grant` column.
  */
+@Suppress("MagicNumber") // The codes are the stored values themselves.
 internal enum class AccessGrant(val code: Int) {
     /**
      * Not recorded: the entry comes from a schema older than version 4. The library decides with
@@ -25,6 +27,12 @@ internal enum class AccessGrant(val code: Int) {
      * for the receiving task, and the entry is removed from the list once it is gone.
      */
     TEMPORARY(2),
+
+    /**
+     * Received with a temporary access, then copied by the app (ADR 0033): the entry is read from
+     * its local copy, and stays in the list as long as the file of the copy exists.
+     */
+    LOCAL_COPY(3),
 }
 
 /** Room's conversion of [AccessGrant] to the `access_grant` column. */
