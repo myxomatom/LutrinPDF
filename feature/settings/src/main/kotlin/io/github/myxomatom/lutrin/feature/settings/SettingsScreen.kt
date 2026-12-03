@@ -96,6 +96,7 @@ fun SettingsRoute(
         onAppThemeChange = viewModel::onAppThemeChange,
         onFollowDarkThemeChange = viewModel::onFollowDarkThemeChange,
         onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
+        onHideProtectedFromRecentsChange = viewModel::onHideProtectedFromRecentsChange,
         onAppLanguageChange = viewModel::onAppLanguageChange,
         localCopyActions =
             LocalCopyActions(
@@ -114,7 +115,8 @@ fun SettingsRoute(
  * slider (ADR 0018) and the switch that ignores the copy and print restrictions of documents
  * (ADR 0024, ADR 0026), and « Vider les récents » in « Data and privacy », confirmed by a dialog
  * and disabled while the list is empty (ADR 0016), followed by the local copy of received
- * documents (ADR 0033); the other settings come with milestone M5.
+ * documents (ADR 0033) and the hiding of protected documents from the recent apps (S4, ADR 0017);
+ * the other settings come with milestone M5.
  *
  * @param state what to show.
  * @param dynamicColorSupported whether the device can use dynamic colours (Android 12+);
@@ -130,6 +132,8 @@ fun SettingsRoute(
  * @param onAppThemeChange called with the theme chosen for the app (ADR 0028).
  * @param onFollowDarkThemeChange called with the new value of « Suivre le thème sombre ».
  * @param onKeepScreenOnChange called with the new value of « Garder l'écran allumé » (ADR 0029).
+ * @param onHideProtectedFromRecentsChange called with the new value of « Masquer les documents protégés
+ *   dans les applications récentes » (S4, ADR 0017).
  * @param onAppLanguageChange called with the language chosen for the app (F19, ADR 0029); the row
  *   exists only when [SettingsUiState.appLanguage] is known.
  * @param localCopyActions what the rows of the local copy of received documents change (ADR 0033).
@@ -150,6 +154,7 @@ fun SettingsScreen(
     onAppThemeChange: (AppTheme) -> Unit = {},
     onFollowDarkThemeChange: (Boolean) -> Unit = {},
     onKeepScreenOnChange: (Boolean) -> Unit = {},
+    onHideProtectedFromRecentsChange: (Boolean) -> Unit = {},
     onAppLanguageChange: (AppLanguage) -> Unit = {},
     localCopyActions: LocalCopyActions = LocalCopyActions(),
 ) {
@@ -185,6 +190,7 @@ fun SettingsScreen(
                         onFollowDarkThemeChange,
                     ),
                 onKeepScreenOnChange = onKeepScreenOnChange,
+                onHideProtectedFromRecentsChange = onHideProtectedFromRecentsChange,
                 onPagePreviewChange = onPagePreviewChange,
                 onIgnoreDocumentRestrictionsChange = onIgnoreDocumentRestrictionsChange,
                 onClearRecents = onClearRecents,
@@ -203,6 +209,7 @@ private fun SettingsContent(
     dynamicColorSupported: Boolean,
     appearance: AppearanceActions,
     onKeepScreenOnChange: (Boolean) -> Unit,
+    onHideProtectedFromRecentsChange: (Boolean) -> Unit,
     onPagePreviewChange: (Boolean) -> Unit,
     onIgnoreDocumentRestrictionsChange: (Boolean) -> Unit,
     onClearRecents: () -> Unit,
@@ -235,6 +242,12 @@ private fun SettingsContent(
         HorizontalDivider()
         SectionTitle(stringResource(R.string.settings_section_data))
         ClearRecentsItem(state.recentCount, onClearRecents)
+        SwitchItem(
+            title = stringResource(R.string.settings_hide_protected),
+            summary = stringResource(R.string.settings_hide_protected_summary),
+            checked = state.hideProtectedFromRecents,
+            onCheckedChange = onHideProtectedFromRecentsChange,
+        )
         LocalCopyItems(state.localCopy, localCopyActions)
         HorizontalDivider()
         AboutItem(onOpenAbout)

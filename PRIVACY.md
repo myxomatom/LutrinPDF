@@ -18,7 +18,9 @@
   document). Vous pouvez les effacer depuis les paramètres ou en désinstallant l'application.
 - Les mots de passe des PDF protégés ne sont jamais enregistrés ni proposés aux gestionnaires
   de mots de passe ; un document protégé apparaît dans les récents (nom, page atteinte), sans
-  vignette de sa première page, et son mot de passe est redemandé à chaque ouverture.
+  vignette de sa première page, et son mot de passe est redemandé à chaque ouverture. Tant qu'il est affiché, l'aperçu des
+  applications récentes est masqué et les captures d'écran sont bloquées (réglage activé par
+  défaut, désactivable dans les paramètres).
 - L'application n'accède qu'aux fichiers que vous choisissez (sélecteur système,
   « Ouvrir avec », partage).
 - **Copie locale des documents reçus** (option des paramètres, **désactivée par défaut**) :

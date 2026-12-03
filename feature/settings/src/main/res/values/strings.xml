@@ -32,6 +32,9 @@
     <string name="settings_ignore_document_restrictions">Ignore document restrictions</string>
     <string name="settings_ignore_document_restrictions_summary">Lets you copy the text of documents and print them when their author forbids it. Respect the rights of the author.</string>
     <string name="settings_section_data">Data and privacy</string>
+    <!-- Secure window for documents opened with a password (S4, ADR 0017). -->
+    <string name="settings_hide_protected">Hide protected documents in recent apps</string>
+    <string name="settings_hide_protected_summary">The preview is hidden and screenshots are blocked while you read a password-protected document.</string>
     <string name="settings_clear_recents">Clear recent documents</string>
     <string name="settings_clear_recents_empty">No recent documents</string>
     <string name="settings_clear_recents_title">Clear recent documents?</string>

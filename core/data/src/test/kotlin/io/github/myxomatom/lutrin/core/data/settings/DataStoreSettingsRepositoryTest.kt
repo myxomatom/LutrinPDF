@@ -366,6 +366,25 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `hiding protected documents is on by default and can be turned off`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = repository()
+        assertThat(repository.settings.first().hideProtectedFromRecents).isTrue()
+
+        repository.setHideProtectedFromRecents(false)
+
+        assertThat(repository.settings.first()).isEqualTo(AppSettings(hideProtectedFromRecents = false))
+    }
+
+    @Test
+    fun `hiding protected documents is stored under a stable key`() = runTest(UnconfinedTestDispatcher()) {
+        val file = File(folder.root, "hide-stable.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file })
+        dataStore.edit { it[booleanPreferencesKey("hide_protected_from_recents")] = false }
+
+        assertThat(DataStoreSettingsRepository(dataStore).settings.first().hideProtectedFromRecents).isFalse()
+    }
+
+    @Test
     fun `keeps the reading options in the file`() = runTest(UnconfinedTestDispatcher()) {
         val file = File(folder.root, "reading.preferences_pb")
         val firstScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))

@@ -27,6 +27,7 @@ import io.github.myxomatom.lutrin.core.domain.settings.SetAppLanguageUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetAppThemeUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetDynamicColorUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetFollowDarkThemeUseCase
+import io.github.myxomatom.lutrin.core.domain.settings.SetHideProtectedFromRecentsUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetIgnoreDocumentRestrictionsUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetKeepScreenOnUseCase
 import io.github.myxomatom.lutrin.core.domain.settings.SetPagePreviewUseCase
@@ -80,6 +81,7 @@ class SettingsViewModelTest {
         SetAppThemeUseCase(repository),
         SetFollowDarkThemeUseCase(repository),
         SetKeepScreenOnUseCase(repository),
+        SetHideProtectedFromRecentsUseCase(repository),
         GetAppLanguageUseCase(language),
         SetAppLanguageUseCase(language),
         LocalCopySettingsController(
@@ -121,6 +123,22 @@ class SettingsViewModelTest {
         }
         assertThat(repository.settings.value.keepScreenOn).isTrue()
         assertThat(repository.settings.value.dynamicColor).isTrue()
+    }
+
+    @Test
+    fun `protected documents are hidden by default and the switch stores the choice`() = runTest {
+        val repository = FakeSettingsRepository()
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertThat(awaitItem().hideProtectedFromRecents).isTrue()
+            viewModel.onHideProtectedFromRecentsChange(false)
+            assertThat(awaitItem().hideProtectedFromRecents).isFalse()
+            viewModel.onHideProtectedFromRecentsChange(true)
+            assertThat(awaitItem().hideProtectedFromRecents).isTrue()
+        }
+        assertThat(repository.settings.value.hideProtectedFromRecents).isTrue()
+        assertThat(repository.settings.value.keepScreenOn).isFalse()
     }
 
     @Test

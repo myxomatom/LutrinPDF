@@ -25,6 +25,9 @@ package io.github.myxomatom.lutrin.core.domain.settings
  *   by default.
  * @property lockOrientation whether the reader keeps the orientation it was opened in instead of
  *   following the rotation of the device (F17, V6, ADR 0029). Off by default.
+ * @property hideProtectedFromRecents whether a document opened with its password hides its preview in
+ *   the recent apps and blocks screenshots while it is shown (S4, ADR 0017). On by default; a
+ *   document without a password is never concerned.
  */
 data class AppSettings(
     val dynamicColor: Boolean = DEFAULT_DYNAMIC_COLOR,
@@ -36,6 +39,7 @@ data class AppSettings(
     val chosenFitMode: FitMode? = null,
     val keepScreenOn: Boolean = DEFAULT_KEEP_SCREEN_ON,
     val lockOrientation: Boolean = DEFAULT_LOCK_ORIENTATION,
+    val hideProtectedFromRecents: Boolean = DEFAULT_HIDE_PROTECTED_FROM_RECENTS,
 ) {
     /**
      * What the pages are fitted to in a given scroll mode (F04, ADR 0029): the user's choice, or
@@ -85,5 +89,8 @@ data class AppSettings(
 
         /** The reader follows the rotation of the device until the user locks it (F17, ADR 0029). */
         const val DEFAULT_LOCK_ORIENTATION: Boolean = false
+
+        /** A protected document is hidden from the recent apps until the user allows it (S4, ADR 0017). */
+        const val DEFAULT_HIDE_PROTECTED_FROM_RECENTS: Boolean = true
     }
 }

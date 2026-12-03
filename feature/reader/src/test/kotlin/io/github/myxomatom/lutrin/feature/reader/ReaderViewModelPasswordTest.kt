@@ -58,6 +58,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ReaderViewModelPasswordTest {
     private val localCopySettings = FakeLocalCopySettingsRepository()
+    private val settings = FakeSettingsRepository()
 
     private val dispatcher = StandardTestDispatcher()
     private val uri = "content://com.example.provider/document/releve%20de%20compte.pdf"
@@ -77,7 +78,7 @@ class ReaderViewModelPasswordTest {
         engine,
         dispatcher,
         dispatcher,
-        ObserveSettingsUseCase(FakeSettingsRepository()),
+        ObserveSettingsUseCase(settings),
         SetScrollModeUseCase(FakeSettingsRepository()),
         SetDocumentColorModeUseCase(FakeSettingsRepository()),
         SetFitModeUseCase(FakeSettingsRepository()),
@@ -192,6 +193,47 @@ class ReaderViewModelPasswordTest {
         assertThat(entry.isProtected).isTrue()
         assertThat(entry.isThumbnailOutdated).isFalse()
         assertThat(recents.thumbnailRequests).isEmpty()
+    }
+
+    private val ReaderViewModel.hidden: Boolean
+        get() = (uiState.value as ReaderUiState.Ready).hideFromRecents
+
+    @Test
+    fun `a document opened with its password is hidden from the recents by default`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        submit(viewModel, PASSWORD)
+
+        assertThat(viewModel.hidden).isTrue()
+    }
+
+    @Test
+    fun `a document without a password is never hidden from the recents`() = runTest(dispatcher) {
+        engine.password = null
+
+        assertThat(viewModel().hidden).isFalse()
+    }
+
+    @Test
+    fun `a protected document is not hidden when the setting is off`() = runTest(dispatcher) {
+        settings.setHideProtectedFromRecents(false)
+        val viewModel = viewModel()
+        submit(viewModel, PASSWORD)
+
+        assertThat(viewModel.hidden).isFalse()
+    }
+
+    @Test
+    fun `the hiding follows the setting while the document is read`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        submit(viewModel, PASSWORD)
+
+        settings.setHideProtectedFromRecents(false)
+        advanceUntilIdle()
+        assertThat(viewModel.hidden).isFalse()
+
+        settings.setHideProtectedFromRecents(true)
+        advanceUntilIdle()
+        assertThat(viewModel.hidden).isTrue()
     }
 
     @Test

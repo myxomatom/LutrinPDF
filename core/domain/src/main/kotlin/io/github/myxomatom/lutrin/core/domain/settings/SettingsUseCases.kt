@@ -133,6 +133,19 @@ class SetKeepScreenOnUseCase @Inject constructor(private val repository: Setting
 }
 
 /**
+ * Chooses whether a document opened with its password is hidden from the recent apps and from
+ * screenshots while it is shown (S4, ADR 0017).
+ *
+ * @param repository where the settings are stored.
+ */
+class SetHideProtectedFromRecentsUseCase @Inject constructor(private val repository: SettingsRepository) {
+    /** @param enabled whether protected documents are hidden from now on. */
+    suspend operator fun invoke(enabled: Boolean) {
+        repository.setHideProtectedFromRecents(enabled)
+    }
+}
+
+/**
  * Chooses whether the reader keeps the orientation it shows in, instead of rotating with the
  * device (F17, V6, ADR 0029).
  *

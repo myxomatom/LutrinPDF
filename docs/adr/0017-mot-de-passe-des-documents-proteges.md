@@ -183,3 +183,56 @@ il en reste exclu.
     saisie, mort du processus (`adb shell am kill`) ;
   - exécuter les tests instrumentés de `core:pdf` sur les trois nouveaux PDF chiffrés ;
   - `feature:assistant` (v1.1) : traduire `PasswordRequired` en `PASSWORD_REQUIRED`.
+
+## Amendement du 2026-12-03 — aperçu des applications récentes et captures (audit S4, décision D4)
+
+**Contexte.** L'audit du 2026-11-26 (S4) a relevé qu'un document ouvert avec son mot de passe
+apparaît dans la vignette des applications récentes, et peut être capturé. L'application
+privilégie la vie privée ; mais un drapeau qui bloque aussi les captures d'écran gêne
+l'utilisateur qui veut capturer son propre document.
+
+**Options.**
+
+1. `FLAG_SECURE` sur la fenêtre : vignette des récents masquée **et** captures d'écran et partage
+   d'écran bloqués ;
+2. `setRecentsScreenshotEnabled(false)` (API 33 et plus) : vignette masquée seulement, rien avant
+   l'API 33 ;
+3. rien, en documentant la limite ;
+4. l'une des deux, derrière un réglage.
+
+**Décision (l'utilisateur, le 2026-12-03).** Option 1, derrière un réglage : Paramètres › « Données
+et confidentialité » › **« Masquer les documents protégés dans les applications récentes »**,
+**activé par défaut** (`AppSettings.hideProtectedFromRecents`, clé DataStore
+`hide_protected_from_recents`).
+
+- Activé, pendant qu'un document **ouvert avec son mot de passe** est affiché par le lecteur,
+  `FLAG_SECURE` est posé sur la fenêtre de l'activité ; il est retiré en quittant le lecteur (retour
+  à la bibliothèque, aux paramètres, fermeture), quand le réglage est coupé (le lecteur ouvert suit
+  en direct) et si le document n'est pas protégé. Désactivé : rien n'est posé.
+- Un document **non protégé** n'est jamais concerné, même avec le réglage activé. Un PDF restreint
+  par son auteur mais ouvert sans mot de passe est un document non protégé.
+- Si la fenêtre portait déjà `FLAG_SECURE` avant le lecteur, il n'est pas retiré.
+- `setRecentsScreenshotEnabled(false)` n'est **pas** ajouté : une fenêtre `FLAG_SECURE` est déjà
+  rendue vierge dans les récents, sur toutes les versions, y compris avant l'API 33 que l'appel ne
+  couvre pas ; il n'apporterait rien et ajouterait une branche selon la version. Il n'aurait de
+  sens que pour masquer l'aperçu **sans** bloquer les captures, ce qui n'est pas demandé.
+- Le dialogue du mot de passe (V4) n'est pas concerné : aucun contenu du document n'est encore
+  affiché.
+
+**Mise en œuvre.** Le ViewModel du lecteur n'expose qu'un booléen, `Ready.hideFromRecents`
+(« document protégé » et réglage activé, suivi en direct) ; il ne touche jamais la fenêtre.
+`SecureWindow(enabled)` (`ReaderWindow.kt`), un `DisposableEffect`, pose et retire le drapeau sur
+la fenêtre de l'activité, comme `KeepScreenOn` et `OrientationLock`.
+
+**Conséquences.**
+
+- Positives : le contenu d'un document protégé n'apparaît ni dans les récents ni dans une capture
+  d'écran ou un partage d'écran, par défaut ; l'utilisateur qui préfère capturer peut couper le
+  réglage.
+- Négatives : l'utilisateur doit couper le réglage pour capturer un document protégé ; les essais
+  manuels et les captures d'écran de ce cas sont bloqués tant qu'il est activé ; le reste de
+  l'application (bibliothèque, paramètres) n'est pas concerné, et la vignette de la bibliothèque
+  d'un document protégé n'existe déjà pas (§ « Récents »).
+- Limite : le drapeau n'empêche pas l'appareil photo, ni la copie du texte sélectionné (déjà
+  signalée comme sensible au presse-papiers).
+- Suivi : essai sur appareil (liste `verification-appareil-m5.md` §2.12).

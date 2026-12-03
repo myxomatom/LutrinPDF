@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.map
  *
  * @param dataStore the preferences file.
  */
+// One setter per setting: the list grows with the screen of settings.
+@Suppress("TooManyFunctions")
 internal class DataStoreSettingsRepository @Inject constructor(private val dataStore: DataStore<Preferences>) :
     SettingsRepository {
     override val settings: Flow<AppSettings> =
@@ -44,6 +46,8 @@ internal class DataStoreSettingsRepository @Inject constructor(private val dataS
                     chosenFitMode = fitModeOf(preferences[FIT_MODE]),
                     keepScreenOn = preferences[KEEP_SCREEN_ON] ?: AppSettings.DEFAULT_KEEP_SCREEN_ON,
                     lockOrientation = preferences[LOCK_ORIENTATION] ?: AppSettings.DEFAULT_LOCK_ORIENTATION,
+                    hideProtectedFromRecents =
+                        preferences[HIDE_PROTECTED_FROM_RECENTS] ?: AppSettings.DEFAULT_HIDE_PROTECTED_FROM_RECENTS,
                 )
             }.distinctUntilChanged()
 
@@ -83,6 +87,10 @@ internal class DataStoreSettingsRepository @Inject constructor(private val dataS
 
     override suspend fun setKeepScreenOn(enabled: Boolean) {
         dataStore.edit { it[KEEP_SCREEN_ON] = enabled }
+    }
+
+    override suspend fun setHideProtectedFromRecents(enabled: Boolean) {
+        dataStore.edit { it[HIDE_PROTECTED_FROM_RECENTS] = enabled }
     }
 
     override suspend fun setLockOrientation(enabled: Boolean) {
@@ -129,6 +137,9 @@ internal class DataStoreSettingsRepository @Inject constructor(private val dataS
 
         /** Whether the reader keeps its current orientation (F17, ADR 0029). */
         val LOCK_ORIENTATION = booleanPreferencesKey("lock_orientation")
+
+        /** Whether protected documents are hidden from the recent apps and screenshots (S4, ADR 0017). */
+        val HIDE_PROTECTED_FROM_RECENTS = booleanPreferencesKey("hide_protected_from_recents")
     }
 }
 

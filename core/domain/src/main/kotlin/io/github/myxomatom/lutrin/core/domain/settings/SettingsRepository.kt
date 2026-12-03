@@ -4,6 +4,8 @@ package io.github.myxomatom.lutrin.core.domain.settings
 import kotlinx.coroutines.flow.Flow
 
 /** Reads and writes the [AppSettings]. Implemented in `core:data` with DataStore. */
+// One setter per setting: the list grows with the screen of settings.
+@Suppress("TooManyFunctions")
 interface SettingsRepository {
     /** Current settings, then every change; starts with the defaults when nothing is stored. */
     val settings: Flow<AppSettings>
@@ -72,6 +74,14 @@ interface SettingsRepository {
      * @param enabled whether the screen is kept awake in the reader.
      */
     suspend fun setKeepScreenOn(enabled: Boolean)
+
+    /**
+     * Chooses whether a document opened with its password is hidden from the recent apps and
+     * from screenshots while it is shown (S4, ADR 0017).
+     *
+     * @param enabled whether the window of such a document is made secure.
+     */
+    suspend fun setHideProtectedFromRecents(enabled: Boolean)
 
     /**
      * Chooses whether the reader keeps its current orientation (F17, ADR 0029).
