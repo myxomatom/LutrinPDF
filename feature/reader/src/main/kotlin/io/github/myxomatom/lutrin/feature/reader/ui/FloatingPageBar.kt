@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -278,7 +279,7 @@ private fun PageIndicator(shown: Int, pageCount: Int, isPreviewing: Boolean, onC
 /**
  * The Material 3 slider with a thin track and a round thumb (ADR 0018): no stop indicator, no
  * tick, no gap around the thumb. TalkBack reads « Go to page » and « Page x of n », and moves it
- * one page at a time. The track with a slider state is still experimental in Material 3 1.4; it is
+ * one page at a time. The track with a slider state is still experimental in Material 3; it is
  * the only way to drop the stop indicator and the gap around the thumb without redrawing a slider.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -301,11 +302,15 @@ private fun PageSlider(
             activeTrackColor = MaterialTheme.colorScheme.primary,
             inactiveTrackColor = MaterialTheme.colorScheme.primaryContainer,
         )
+    // Material 3 1.5 keeps thumb and track only on the slider-state overload. As the value-based
+    // overload does, the state is recreated when the range changes and follows `shown` at each
+    // composition: the caller's onValueChange owns the value (the state never writes it itself).
+    val sliderState = remember(pageCount) { SliderState(trackRange = 0f..(pageCount - 1).toFloat()) }
+    sliderState.value = shown.toFloat()
     Slider(
-        value = shown.toFloat(),
+        state = sliderState,
         onValueChange = { scrubber.onSlide(it.roundToInt())?.let(onGoTo) },
         onValueChangeFinished = { scrubber.onRelease()?.let(onGoTo) },
-        valueRange = 0f..(pageCount - 1).toFloat(),
         interactionSource = interactionSource,
         colors = colors,
         thumb = { SliderThumb(active = dragged || scrubber.isPreviewing, thumbAnchor) },

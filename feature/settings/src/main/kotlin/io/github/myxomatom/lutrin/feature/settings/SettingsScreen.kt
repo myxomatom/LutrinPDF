@@ -301,13 +301,12 @@ private fun AppearanceSection(state: SettingsUiState, dynamicColorSupported: Boo
 @Composable
 private fun AboutItem(onOpenAbout: () -> Unit, modifier: Modifier = Modifier) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_about)) },
         leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
         modifier =
             modifier
                 .clickable(role = Role.Button, onClick = onOpenAbout)
                 .padding(horizontal = SettingsGutter - LIST_ITEM_INSET),
-    )
+    ) { Text(stringResource(R.string.settings_about)) }
 }
 
 /**
@@ -319,7 +318,6 @@ private fun ClearRecentsItem(recentCount: Int, onClearRecents: () -> Unit, modif
     var confirming by rememberSaveable { mutableStateOf(false) }
     val enabled = recentCount > 0
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_clear_recents)) },
         supportingContent =
             if (enabled) null else ({ Text(stringResource(R.string.settings_clear_recents_empty)) }),
         leadingContent = { Icon(Icons.Outlined.Delete, contentDescription = null) },
@@ -328,7 +326,7 @@ private fun ClearRecentsItem(recentCount: Int, onClearRecents: () -> Unit, modif
                 .clickable(enabled = enabled, role = Role.Button) { confirming = true }
                 .padding(horizontal = SettingsGutter - LIST_ITEM_INSET)
                 .alpha(if (enabled) 1f else DISABLED_ALPHA),
-    )
+    ) { Text(stringResource(R.string.settings_clear_recents)) }
     if (confirming && enabled) {
         ClearRecentsDialog(
             recentCount = recentCount,
@@ -389,14 +387,13 @@ internal fun SwitchItem(
     enabled: Boolean = true,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = { Text(summary) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         modifier =
             modifier
                 .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(horizontal = SettingsGutter - LIST_ITEM_INSET),
-    )
+    ) { Text(title) }
 }
 
 /** Horizontal padding a Material 3 ListItem already applies on each side. */

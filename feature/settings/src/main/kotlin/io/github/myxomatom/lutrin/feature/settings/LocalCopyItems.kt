@@ -54,7 +54,6 @@ internal fun LocalCopyItems(state: LocalCopyUiState, actions: LocalCopyActions) 
 @Composable
 private fun FolderLostItem() {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_local_copy_folder_lost)) },
         leadingContent = { Icon(Icons.Outlined.Warning, contentDescription = null) },
         colors =
             ListItemDefaults.colors(
@@ -62,7 +61,7 @@ private fun FolderLostItem() {
                 leadingIconColor = MaterialTheme.colorScheme.error,
             ),
         modifier = Modifier.padding(horizontal = SettingsGutter - LIST_ITEM_INSET),
-    )
+    ) { Text(stringResource(R.string.settings_local_copy_folder_lost)) }
 }
 
 /** « Emplacement des copies »: the current location; a dialog lets the user change it. */
@@ -70,13 +69,12 @@ private fun FolderLostItem() {
 private fun LocationItem(state: LocalCopyUiState, actions: LocalCopyActions) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_local_copy_location)) },
         supportingContent = { Text(locationName(state)) },
         modifier =
             Modifier
                 .clickable(role = Role.Button) { choosing = true }
                 .padding(horizontal = SettingsGutter - LIST_ITEM_INSET),
-    )
+    ) { Text(stringResource(R.string.settings_local_copy_location)) }
     if (choosing) {
         LocationDialog(
             usesFolder = state.usesFolder,
@@ -131,12 +129,11 @@ private fun LocationDialog(usesFolder: Boolean, onPrivate: () -> Unit, onFolder:
 @Composable
 private fun LocationChoice(title: String, summary: String, selected: Boolean, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = { Text(summary) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-    )
+    ) { Text(title) }
 }
 
 /**
@@ -149,7 +146,6 @@ private fun DeleteCopiesItem(sizeBytes: Long, onDelete: () -> Unit) {
     val enabled = sizeBytes > 0
     val size = Formatter.formatShortFileSize(LocalContext.current, sizeBytes)
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_local_copy_delete)) },
         supportingContent = {
             Text(
                 if (enabled) {
@@ -165,7 +161,7 @@ private fun DeleteCopiesItem(sizeBytes: Long, onDelete: () -> Unit) {
                 .clickable(enabled = enabled, role = Role.Button) { confirming = true }
                 .padding(horizontal = SettingsGutter - LIST_ITEM_INSET)
                 .alpha(if (enabled) 1f else DISABLED_ALPHA),
-    )
+    ) { Text(stringResource(R.string.settings_local_copy_delete)) }
     if (confirming && enabled) {
         DeleteCopiesDialog(
             size = size,

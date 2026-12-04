@@ -300,7 +300,6 @@ private fun NoDataCard(modifier: Modifier = Modifier) {
 @Composable
 private fun LicenceRow(modifier: Modifier = Modifier) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.about_license_title)) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.about_license_summary), style = MaterialTheme.typography.bodyMedium)
@@ -308,20 +307,19 @@ private fun LicenceRow(modifier: Modifier = Modifier) {
             }
         },
         modifier = modifier.padding(horizontal = AboutGutter - ListItemInset),
-    )
+    ) { Text(stringResource(R.string.about_license_title)) }
 }
 
 /** A row that opens something: a title, an optional second line, and the button role. */
 @Composable
 private fun LinkRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, summary: String? = null) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = summary?.let { { Text(it) } },
         modifier =
             modifier
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = AboutGutter - ListItemInset),
-    )
+    ) { Text(title) }
 }
 
 /** A section title in the primary colour, a heading for TalkBack (as in E3). */

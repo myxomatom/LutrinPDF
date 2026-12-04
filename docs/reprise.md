@@ -229,6 +229,11 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
   `suppressInheritedMembers` et un `perPackageOption` sur `androidx` n'y changent rien : seul
   `:app` tolère donc les avertissements (`configureDokka`, `Quality.kt`). Les autres modules
   restent en `failOnWarning`. À revoir quand Dokka corrigera l'analyse des classes externes.
+- **`compileSdk` 37.1** (Compose BOM 2026.11) : Compose 1.13 refuse un module compilé contre
+  `android-37.0` (`checkDebugAarMetadata` : « requires libraries and applications that depend on it
+  to compile against version 37.1 »). Le niveau mineur est dans le catalogue (`compileSdkMinor`) et
+  passe par `compileSdk { version = release(…) { minorApiLevel = … } }` (`KotlinAndroid.kt`,
+  `third-party/mupdf`). AGP télécharge la plateforme manquante (local et CI) ; `targetSdk` reste 37.
 - **Robolectric hors ligne : les jars `android-all-instrumented` suivent la version de Robolectric**
   (plugin `lutrin.android.robolectric`, `robolectric.offline=true`). Si le catalogue garde un jar
   qu'une nouvelle version de Robolectric n'attend plus, **tous** les tests Robolectric échouent avec
@@ -576,7 +581,7 @@ Le conteneur n'a ni SDK Android ni sources de MuPDF au départ :
 1. **SDK Android** : outils en ligne de commande dans `/opt/android-sdk/cmdline-tools/latest`
    (archive `commandlinetools-linux-14742923_latest.zip`, 172 Mo : l'index XML de
    dl.google.com ne liste que d'anciennes versions, il faut le nom exact),
-   puis `sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+   puis `sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;37.0.0"
    "ndk;28.2.13676358" "cmake;3.22.1"`. Créer ensuite `local.properties` avec
    `sdk.dir=/opt/android-sdk`. Ce fichier est ignoré par Git.
 2. **MuPDF** : lancer `./scripts/init-mupdf.sh`.

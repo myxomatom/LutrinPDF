@@ -7,6 +7,8 @@
 # Android SDK levels
 minSdk = "26"
 compileSdk = "37"
+# Minor API level: Compose 1.13 (BOM 2026.11) requires compiling against android-37.1.
+compileSdkMinor = "1"
 targetSdk = "37"
 jvmTarget = "17"
 # MuPDF version pinned by the third-party/mupdf/libmupdf submodule; the build checks they match.
@@ -21,7 +23,7 @@ ksp = "2.3.14"
 hilt = "2.60.1"
 
 # AndroidX / Compose
-composeBom = "2026.09.00"
+composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 lifecycle = "2.11.0"
