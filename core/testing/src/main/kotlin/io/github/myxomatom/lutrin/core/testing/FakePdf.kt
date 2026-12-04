@@ -20,6 +20,7 @@ import io.github.myxomatom.lutrin.core.domain.pdf.SelectionMode
 import io.github.myxomatom.lutrin.core.domain.pdf.TextSelection
 import io.github.myxomatom.lutrin.core.domain.settings.DocumentColorMode
 import io.github.myxomatom.lutrin.core.pdf.DocumentSource
+import io.github.myxomatom.lutrin.core.pdf.MemoryPressure
 import io.github.myxomatom.lutrin.core.pdf.PdfDocument
 import io.github.myxomatom.lutrin.core.pdf.PdfEngine
 import java.util.concurrent.CopyOnWriteArrayList
@@ -96,6 +97,13 @@ class FakePdfDocument(val pageSizes: List<PageSize> = List(3) { A4 }, title: Str
      */
     @Volatile
     var unreadablePages: Set<Int> = emptySet()
+
+    /**
+     * Zero-based pages whose [renderPage] runs out of memory: it throws [OutOfMemoryError], like the
+     * engine when a band of a very large rendering finds no room on the Java heap (ADR 0034).
+     */
+    @Volatile
+    var outOfMemoryPages: Set<Int> = emptySet()
 
     /** What [outline] returns. */
     @Volatile
@@ -195,9 +203,13 @@ class FakePdfDocument(val pageSizes: List<PageSize> = List(3) { A4 }, title: Str
         return pageSizes[index]
     }
 
-    /** Records the request in [renders] and fills [target] with the [fakePageColor] of [options]. */
+    /**
+     * Records the request in [renders] and fills [target] with the [fakePageColor] of [options];
+     * throws [OutOfMemoryError] instead for the [outOfMemoryPages].
+     */
     override suspend fun renderPage(index: Int, target: Bitmap, region: PdfRect, scale: Float, options: RenderOptions) {
         checkPage(index)
+        if (index in outOfMemoryPages) throw OutOfMemoryError("Fake rendering of page $index ran out of memory")
         renders += Render(index, target.width, target.height, region, scale, options)
         target.eraseColor(fakePageColor(options))
     }
@@ -287,6 +299,14 @@ class FakePdfEngine(
 
     /** The password given to each call, in order (`null` when none). */
     val givenPasswords: MutableList<String?> = CopyOnWriteArrayList()
+
+    /** The pressure given to each call of [trimMemory], in order. */
+    val trimRequests: MutableList<MemoryPressure> = CopyOnWriteArrayList()
+
+    /** Records the call in [trimRequests]; the fake holds no cache to empty. */
+    override fun trimMemory(pressure: MemoryPressure) {
+        trimRequests += pressure
+    }
 
     /**
      * Records the call in [openedSources] and [givenPasswords], then checks [password] and returns

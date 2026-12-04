@@ -208,6 +208,35 @@ class PageRendererTest {
     }
 
     @Test
+    fun `an out of memory error while drawing empties the caches and returns no image`() = runTest {
+        val cache = BitmapCache(maxBytes = 64L * 1024 * 1024)
+        val renderer = renderer(cache)
+        renderer.renderPage(0, 300)
+        renderer.renderPreview(1, 128)
+        document.outOfMemoryPages = setOf(2)
+
+        val result = renderer.renderPage(2, 300)
+
+        assertThat(result).isEqualTo(RenderResult.OutOfMemory)
+        assertThat(cache.sizeBytes).isEqualTo(0)
+        assertThat(renderer.cachedPreview(1, 128)).isNull()
+        // Memory may be back later: the page is not marked as damaged, and a new try succeeds.
+        document.outOfMemoryPages = emptySet()
+        assertThat(renderer.renderPage(2, 300).bitmapOrNull?.getPixel(5, 5)).isEqualTo(FAKE_PAGE_COLOR)
+    }
+
+    @Test
+    fun `renderPart and renderPreview also report running out of memory while drawing`() = runTest {
+        document.outOfMemoryPages = setOf(0)
+        val renderer = renderer()
+
+        assertThat(renderer.renderPart(0, pageWidthPx = 1190, part = PixelRect(0, 0, 595, 842)))
+            .isEqualTo(RenderResult.OutOfMemory)
+        assertThat(renderer.renderPreview(0, 128)).isEqualTo(RenderResult.OutOfMemory)
+        assertThat(renderer.cachedPreview(0, 128)).isNull()
+    }
+
+    @Test
     fun `bitmap cache evicts the least recently used rendering`() {
         val bytesPerBitmap = 100 * 100 * 4L
         val cache = BitmapCache(maxBytes = 2 * bytesPerBitmap)

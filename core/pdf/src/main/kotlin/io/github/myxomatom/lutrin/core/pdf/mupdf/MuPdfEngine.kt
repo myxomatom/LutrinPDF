@@ -8,6 +8,7 @@ import com.artifex.mupdf.fitz.Document
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfMetadata
 import io.github.myxomatom.lutrin.core.pdf.DocumentSource
+import io.github.myxomatom.lutrin.core.pdf.MemoryPressure
 import io.github.myxomatom.lutrin.core.pdf.PdfDocument
 import io.github.myxomatom.lutrin.core.pdf.PdfEngine
 import java.io.Closeable
@@ -46,6 +47,8 @@ internal class MuPdfEngine @Inject constructor(
         // MuPDF warnings may quote document data: never write them to the system log.
         Context.setLog(SilentLog)
     }
+
+    override fun trimMemory(pressure: MemoryPressure) = Unit
 
     override suspend fun open(source: DocumentSource, password: String?): Result<PdfDocument> {
         val dispatcher = dispatchers.create()

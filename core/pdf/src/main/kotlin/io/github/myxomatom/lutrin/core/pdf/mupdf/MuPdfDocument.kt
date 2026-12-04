@@ -70,39 +70,38 @@ internal class MuPdfDocument(
         require(target.isMutable && target.config == Bitmap.Config.ARGB_8888) {
             "Target must be a mutable ARGB_8888 bitmap"
         }
-        val pixels = renderPixels(index, RenderSpec(region, scale, target.width, target.height, options))
-        target.setPixels(pixels, 0, target.width, 0, 0, target.width, target.height)
+        val width = target.width
+        val sink = PixelSink { pixels, top -> target.setPixels(pixels, 0, width, 0, top, width, pixels.size / width) }
+        render(index, RenderSpec(region, scale, width, target.height, options), sink)
     }
 
     /**
-     * Renders like [renderPage] into an array of ARGB pixels, row by row: the platform-free
-     * part of the rendering, testable on the JVM. Cancelling the caller aborts the drawing.
+     * Renders like [renderPage] into [sink]: the platform-free part of the rendering, testable on
+     * the JVM. Cancelling the caller aborts the drawing.
      *
-     * The [Cookie] is the one MuPDF object deliberately created and destroyed on the caller's
-     * thread rather than on the document thread (ADR 0007): it is a plain native counter block,
-     * tied to no document, that MuPDF designed to be shared between threads — the document
-     * thread reads it while drawing and [Cookie.abort] is called from the cancellation handler.
-     * Owning it here guarantees it outlives the drawing and is destroyed exactly once.
-     *
+     * @param bandPixels most pixels drawn and handed to [sink] at once.
      * @throws PdfError.PageOutOfRange if [index] is not a page of the document.
      * @throws PdfError.Unreadable if the page cannot be loaded or drawn.
      * @throws PdfError.Closed if the document is closed.
      */
-    internal suspend fun renderPixels(index: Int, spec: RenderSpec): IntArray {
+    internal suspend fun render(index: Int, spec: RenderSpec, sink: PixelSink, bandPixels: Int = BAND_PIXELS) {
         val cookie = Cookie()
-        return try {
-            coroutineScope {
-                val watcher = launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
-                watcher.invokeOnCompletion { cookie.abort() }
-                try {
-                    onDocumentThread { pages[index].drawPixels(spec, cookie) }
-                } finally {
-                    watcher.cancel()
+        val pixels =
+            try {
+                coroutineScope {
+                    val watcher = launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
+                    watcher.invokeOnCompletion { cookie.abort() }
+                    try {
+                        onDocumentThread { pages[index].drawPixels(spec, cookie) }
+                    } finally {
+                        watcher.cancel()
+                    }
                 }
+            } finally {
+                cookie.destroy()
             }
-        } finally {
-            cookie.destroy()
-        }
+        check(bandPixels > 0)
+        sink.write(pixels, 0)
     }
 
     override suspend fun outline(): List<OutlineItem> = onDocumentThread {

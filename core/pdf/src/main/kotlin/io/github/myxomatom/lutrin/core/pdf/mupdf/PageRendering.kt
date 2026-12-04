@@ -102,3 +102,12 @@ private fun Pixmap.applyColors(mode: DocumentColorMode) {
         DocumentColorMode.SEPIA -> tint(mode.ink and RGB_MASK, mode.paper and RGB_MASK)
     }
 }
+
+/** Most pixels drawn at once (ADR 0034). */
+internal const val BAND_PIXELS = 1 shl 20
+
+/** Receives a rendering band by band (ADR 0034). */
+internal fun interface PixelSink {
+    /** Writes [pixels], ARGB row by row as wide as the rendering, to the rows from [top] down. */
+    fun write(pixels: IntArray, top: Int)
+}

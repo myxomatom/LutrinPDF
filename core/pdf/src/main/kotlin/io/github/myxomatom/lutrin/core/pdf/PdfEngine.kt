@@ -35,6 +35,17 @@ interface PdfEngine {
      *   [PdfError.Unreadable] or [PdfError.NotAccessible].
      */
     suspend fun open(source: DocumentSource, password: String? = null): Result<PdfDocument>
+
+    /**
+     * Gives memory back to the system (audit A3, ADR 0034): empties part or all of the engine's
+     * cache of decoded images, fonts and glyphs, which the next renderings rebuild as needed. Open
+     * documents stay usable. Does nothing before the first document is opened.
+     *
+     * Safe to call from any thread, while documents are drawn: the cache is shared by every
+     * document and guarded by the engine's own locks, and what a drawing in progress uses is kept.
+     * It may take a few milliseconds: call it off the main thread.
+     */
+    fun trimMemory(pressure: MemoryPressure)
 }
 
 /** Where a document is read from. */
