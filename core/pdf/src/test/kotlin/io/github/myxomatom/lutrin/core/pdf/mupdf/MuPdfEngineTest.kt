@@ -2,11 +2,11 @@
 package io.github.myxomatom.lutrin.core.pdf.mupdf
 
 import com.google.common.truth.Truth.assertThat
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfRect
 import io.github.myxomatom.lutrin.core.pdf.DocumentSource
-import io.github.myxomatom.lutrin.core.pdf.MemoryPressure
 import java.io.File
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers

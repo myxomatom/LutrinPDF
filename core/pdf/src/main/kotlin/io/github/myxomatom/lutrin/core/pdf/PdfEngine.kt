@@ -3,6 +3,7 @@ package io.github.myxomatom.lutrin.core.pdf
 
 import android.graphics.Bitmap
 import android.net.Uri
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
 import io.github.myxomatom.lutrin.core.domain.pdf.OutlineItem
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError

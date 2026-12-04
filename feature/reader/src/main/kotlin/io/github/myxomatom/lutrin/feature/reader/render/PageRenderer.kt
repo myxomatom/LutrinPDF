@@ -3,6 +3,7 @@ package io.github.myxomatom.lutrin.feature.reader.render
 
 import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfRect
@@ -37,16 +38,23 @@ private const val PREVIEW_CACHE_BYTES = 8L * 1024 * 1024
  * of the display (F27, ADR 0032) is one of these options: widths, heights and parts are then those
  * of the turned page, its sides swapped at 90° and 270°.
  *
+ * **Leases** (ADR 0034, amended): a base rendering from [renderPage] is *held* for the caller, who
+ * calls [release] once it no longer draws it. Under memory pressure ([trimMemory]) the caches give
+ * their bitmaps back and recycle them, except those still held, which are recycled at their
+ * release: nothing drawn is ever recycled. Previews and parts are not held, and left to the
+ * garbage collector.
+ *
  * @param dispatcher where bitmaps are allocated (CPU-bound work, off the main thread).
  * @param cache base renderings of the pages.
  * @param previewCache previews of the slider, bounded to [PREVIEW_CACHE_BYTES] by default.
  */
+@Suppress("TooManyFunctions") // One short entry point per kind of rendering, plus the trim and its release.
 class PageRenderer(
     private val document: PdfDocument,
     private val pageSizes: List<PageSize>,
     private val dispatcher: CoroutineDispatcher,
     private val cache: BitmapCache = BitmapCache(),
-    private val previewCache: BitmapCache = BitmapCache(PREVIEW_CACHE_BYTES),
+    private val previewCache: BitmapCache = BitmapCache(PREVIEW_CACHE_BYTES, recycleOnTrim = false),
 ) {
     /**
      * Options of the latest request: what the caches hold. Read and written on the main thread,
@@ -68,13 +76,34 @@ class PageRenderer(
     ): RenderResult {
         useOptions(options)
         val key = RenderKey(pageIndex, widthPx, options)
-        cache[key]?.let { return RenderResult.Rendered(it) }
+        cache[key]?.let { return held(RenderResult.Rendered(it)) }
         val page = displaySize(pageIndex, options)
         val result =
             render(pageIndex, PdfRect(0f, 0f, page.width, page.height), widthPx, pageHeightPx(page, widthPx), options)
         cacheIfCurrent(cache, key, result)
-        return result
+        return held(result)
     }
+
+    /**
+     * Ends the hold [renderPage] took on [result], once the screen no longer draws it. Any other
+     * result holds nothing, and releasing it does nothing.
+     */
+    fun release(result: RenderResult) {
+        result.bitmapOrNull?.let(cache::release)
+    }
+
+    /**
+     * Gives memory back under the pressure the system reports (ADR 0034): the caches shrink by half
+     * ([MemoryPressure.MODERATE]) or empty ([MemoryPressure.CRITICAL]), the least recently used
+     * renderings first. What the screen draws stays intact and shown; scrolling to a page whose
+     * rendering left renders it again.
+     */
+    fun trimMemory(pressure: MemoryPressure) {
+        cache.trim(pressure)
+        previewCache.trim(pressure)
+    }
+
+    private fun held(result: RenderResult): RenderResult = result.also { r -> r.bitmapOrNull?.let(cache::retain) }
 
     /**
      * Renders the whole page as a small preview [widthPx] pixels wide (the card above the slider,

@@ -1,7 +1,7 @@
 # Reprendre le développement
 
 > Point d'entrée d'une nouvelle session (personne ou agent). Mis à jour à la fin de chaque
-> session de travail. **Dernière mise à jour : 2026-12-04 (lot 2 de l'audit : mémoire et fil du rendu, ADR 0034).**
+> session de travail. **Dernière mise à jour : 2026-12-04 (caches de bitmaps du lecteur et pression mémoire, ADR 0034 amendé).**
 > L'état détaillé par jalon et par vue est dans [`ROADMAP.md` §0](../ROADMAP.md) ; ce fichier dit
 > où on en est, ce qui reste à faire en premier, et les pièges déjà rencontrés.
 
@@ -251,6 +251,12 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
   `MuPdfDocument.render(index, spec, sink, bandPixels)` ; `renderPixels` (sources de test) assemble
   un tableau entier pour les comparaisons, à ne jamais reproduire dans le code de production. Un
   `OutOfMemoryError` peut sortir de `renderPage` : l'appelant l'intercepte (`PageRenderer`).
+- **Pression mémoire et bitmaps du lecteur** (ADR 0034, amendement) : `renderPage` de
+  `PageRenderer` **prête** le bitmap à l'appelant, qui doit appeler `release` quand il ne le dessine
+  plus (fait dans `PdfPage`) ; sans cela le bitmap n'est jamais recyclé par `trimMemory` (fuite
+  douce seulement, le ramasse-miettes le reprend). Ne jamais appeler `Bitmap.recycle` sur un bitmap
+  du cache ailleurs. Le signal est `MemoryPressureSignal` ; `LutrinApplicationTest` vérifie que
+  `MemoryTrimmer` est enregistré. Essai sur appareil : §2.13 de `verification-appareil-m5.md`.
 - **Taille du cache natif de MuPDF** : `mupdfStoreSizeBytes` (`third-party/mupdf/build.gradle.kts`)
   part dans `MUPDF_EXTRA_CFLAGS` ; le modifier recompile toute la bibliothèque native. `MuPdfEngine`
   ne charge plus la bibliothèque dans son constructeur mais à la première ouverture : un test qui

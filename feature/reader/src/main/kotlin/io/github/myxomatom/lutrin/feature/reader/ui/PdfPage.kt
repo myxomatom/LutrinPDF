@@ -87,7 +87,10 @@ internal fun PdfPage(
     val displayedWidth = pageWidthPx(fitWidth, zoom)
     val baseWidth = baseRenderWidth(fitWidth, zoom)
     val base by produceState<RenderResult?>(null, pageIndex, baseWidth, options) {
-        value = renderer.renderPage(pageIndex, baseWidth, options)
+        val rendering = renderer.renderPage(pageIndex, baseWidth, options)
+        value = rendering
+        // The page is held while drawn: a trim of the caches (ADR 0034) never recycles it.
+        awaitDispose { renderer.release(rendering) }
     }
     // The activity reports itself fully drawn once every page first shown has its rendering:
     // the end of "open a document" for the startup metrics of :benchmark (ADR 0012). A damaged

@@ -19,6 +19,7 @@ import io.github.myxomatom.lutrin.core.data.db.LutrinDatabase
 import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentInfoResolver
 import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentNameResolver
 import io.github.myxomatom.lutrin.core.data.document.ContentResolverDocumentTypeResolver
+import io.github.myxomatom.lutrin.core.data.memory.MemoryPressureRelay
 import io.github.myxomatom.lutrin.core.data.recents.ContentResolverDocumentAccess
 import io.github.myxomatom.lutrin.core.data.recents.ContentResolverLocalCopyFolders
 import io.github.myxomatom.lutrin.core.data.recents.ContentResolverLocalCopyStore
@@ -42,6 +43,8 @@ import io.github.myxomatom.lutrin.core.domain.document.DocumentNameResolver
 import io.github.myxomatom.lutrin.core.domain.document.DocumentTypeResolver
 import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopyFolders
 import io.github.myxomatom.lutrin.core.domain.localcopy.LocalCopySettingsRepository
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressurePublisher
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressureSignal
 import io.github.myxomatom.lutrin.core.domain.recents.RecentDocumentsRepository
 import io.github.myxomatom.lutrin.core.domain.settings.AppLanguageController
 import io.github.myxomatom.lutrin.core.domain.settings.SettingsRepository
@@ -106,6 +109,14 @@ internal abstract class DataModule {
     /** Folders chosen by the user for the copies (ADR 0033). */
     @Binds
     abstract fun bindLocalCopyFolders(folders: ContentResolverLocalCopyFolders): LocalCopyFolders
+
+    /** The memory pressure reported by the system, followed by the reader (ADR 0034). */
+    @Binds
+    abstract fun bindMemoryPressureSignal(relay: MemoryPressureRelay): MemoryPressureSignal
+
+    /** The same relay, seen by the component that listens to the system. */
+    @Binds
+    abstract fun bindMemoryPressurePublisher(relay: MemoryPressureRelay): MemoryPressurePublisher
 
     companion object {
         /** File name of the preferences, in the app's private files. */

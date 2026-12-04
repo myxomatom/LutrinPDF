@@ -343,6 +343,16 @@ voit que sur un téléphone. Noter l'appareil, sa mémoire et la version d'Andro
       moitié) et `adb shell am send-trim-memory io.github.myxomatom.lutrin.debug BACKGROUND`
       (application en arrière-plan d'abord : cache vidé) ; `Native Heap` baisse ; revenir au
       document : il s'affiche de nouveau, sans erreur ni page « endommagée » ;
+- [ ] **Pression mémoire pendant la lecture** (caches de bitmaps du lecteur, ADR 0034 amendé) :
+      `large_600pages.pdf` ouvert, défilement rapide sur une centaine de pages, puis, sans quitter le
+      lecteur, `adb shell dumpsys meminfo io.github.myxomatom.lutrin.debug` (noter `Graphics` et
+      `Java Heap`), `adb shell am send-trim-memory io.github.myxomatom.lutrin.debug RUNNING_LOW`
+      (moitié) : la mémoire baisse et **la page visible reste affichée**, sans clignotement ni page
+      blanche ; faire défiler de quelques pages : elles se redessinent. Puis
+      `... send-trim-memory ... COMPLETE` (vidage) : la mémoire baisse encore, la page visible reste
+      affichée, les pages voisines se redessinent au défilement ; aucun
+      `Canvas: trying to use a recycled bitmap` dans `adb logcat`. Même essai en mode « page par
+      page » et à fort zoom, avec la feuille « Affichage » ouverte ;
 - [ ] `send-trim-memory` **avant** d'ouvrir le moindre document : aucun plantage ;
 - [ ] **Annulation** : sur un document numérisé, zoom maximal puis défilement rapide : les pages
       quittées ne bloquent pas les suivantes (les rendus de détail suivent le doigt) ;
