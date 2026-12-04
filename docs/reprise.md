@@ -229,6 +229,14 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
   `suppressInheritedMembers` et un `perPackageOption` sur `androidx` n'y changent rien : seul
   `:app` tolère donc les avertissements (`configureDokka`, `Quality.kt`). Les autres modules
   restent en `failOnWarning`. À revoir quand Dokka corrigera l'analyse des classes externes.
+- **Robolectric hors ligne : les jars `android-all-instrumented` suivent la version de Robolectric**
+  (plugin `lutrin.android.robolectric`, `robolectric.offline=true`). Si le catalogue garde un jar
+  qu'une nouvelle version de Robolectric n'attend plus, **tous** les tests Robolectric échouent avec
+  `IllegalArgumentException at LocalDependencyResolver.java:50` (le fichier attendu n'est pas dans
+  `build/robolectric-android-all`). Dependabot ne monte que `robolectric` : à chaque montée, relever
+  les versions de `DefaultSdkProvider` (`javap -c -constants` sur le jar `robolectric`, suffixe
+  `-i` + `PREINSTRUMENTED_VERSION`) et mettre à jour `robolectricAndroidAll*`. Cas vécu avec 4.18.1
+  (#46) : le jar d'Android 16 est passé de `16-robolectric-13921718-i7` à `…-13921718-2-i7`.
 - **Merger une PR seulement quand sa CI est verte.** Une PR mergée avant la fin de sa CI ne
   prouve rien.
 - **CI GitHub** :

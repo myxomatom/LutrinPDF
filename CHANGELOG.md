@@ -448,6 +448,9 @@ changement y est signalé.
 - Dépendances : AGP 9.5.1 → 9.5.2, Gradle 9.8.2 → 9.9.1, KSP 2.3.13 → 2.3.14, Dokka 2.2.0 → 2.3.0,
   Roborazzi 1.77.0 → 1.79.0, DataStore 1.2.1 → 1.3.0, UiAutomator 2.4.0 → 2.4.1, compose-rules
   0.4.27 → 0.4.28, actions GitHub `setup-java` 6.3.0.
+- Robolectric 4.17 → 4.18.1, avec le jar Android 16 qu'il attend désormais
+  (`android-all-instrumented` `16-robolectric-13921718-2-i7`) : les tests tournent hors ligne avec
+  des jars résolus par Gradle, et l'ancien jar faisait échouer tous les tests Robolectric.
 - **Audit complet du 2026-11-26** (`docs/audits/2026-11-26-audit-complet.md`) : corrections de la
   documentation (`docs/dependencies.md` aligné sur le catalogue de versions).
 
