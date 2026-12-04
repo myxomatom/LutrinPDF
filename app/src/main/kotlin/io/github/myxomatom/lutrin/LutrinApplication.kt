@@ -15,6 +15,7 @@ class LutrinApplication : Application() {
     @Inject
     lateinit var memoryTrimmer: MemoryTrimmer
 
+    /** Registers [memoryTrimmer] with the system. */
     override fun onCreate() {
         super.onCreate()
         registerComponentCallbacks(memoryTrimmer)

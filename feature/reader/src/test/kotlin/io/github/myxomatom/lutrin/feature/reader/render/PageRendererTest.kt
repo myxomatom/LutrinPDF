@@ -4,6 +4,7 @@ package io.github.myxomatom.lutrin.feature.reader.render
 import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfRect
 import io.github.myxomatom.lutrin.core.domain.pdf.RenderOptions
@@ -234,6 +235,58 @@ class PageRendererTest {
             .isEqualTo(RenderResult.OutOfMemory)
         assertThat(renderer.renderPreview(0, 128)).isEqualTo(RenderResult.OutOfMemory)
         assertThat(renderer.cachedPreview(0, 128)).isNull()
+    }
+
+    @Test
+    fun `trimMemory halves the pages and previews, a critical one empties both`() = runTest {
+        val cache = BitmapCache(maxBytes = 64L * 1024 * 1024)
+        val fourPages = FakePdfDocument(List(4) { document.pageSizes.first() })
+        val renderer = PageRenderer(fourPages, fourPages.pageSizes, StandardTestDispatcher(testScheduler), cache)
+        (0..3).forEach { renderer.renderPage(it, 100) }
+        val full = cache.sizeBytes
+        (0..3).forEach { renderer.renderPreview(it, 50) }
+
+        renderer.trimMemory(MemoryPressure.MODERATE)
+
+        assertThat(cache.sizeBytes).isEqualTo(full / 2)
+        assertThat(renderer.cachedPreview(0, 50)).isNull()
+        assertThat(renderer.cachedPreview(3, 50)).isNotNull()
+        renderer.trimMemory(MemoryPressure.CRITICAL)
+        assertThat(cache.sizeBytes).isEqualTo(0)
+        assertThat(renderer.cachedPreview(3, 50)).isNull()
+    }
+
+    @Test
+    fun `a page held by the screen survives a critical trim and is recycled when released`() = runTest {
+        val renderer = renderer()
+        val shown = renderer.renderPage(0, 100).bitmapOrNull!!
+        val notShown = renderer.renderPage(1, 100).also { renderer.release(it) }.bitmapOrNull!!
+
+        renderer.trimMemory(MemoryPressure.CRITICAL)
+
+        assertThat(shown.isRecycled).isFalse()
+        assertThat(notShown.isRecycled).isTrue()
+        renderer.release(RenderResult.Rendered(shown))
+        assertThat(shown.isRecycled).isTrue()
+    }
+
+    @Test
+    fun `a trimmed page is rendered again the next time it is asked`() = runTest {
+        val renderer = renderer()
+        renderer.renderPage(0, 100).also { renderer.release(it) }
+        renderer.trimMemory(MemoryPressure.CRITICAL)
+
+        val again = renderer.renderPage(0, 100).bitmapOrNull
+
+        assertThat(again?.isRecycled).isFalse()
+        assertThat(again?.getPixel(5, 5)).isEqualTo(FAKE_PAGE_COLOR)
+        assertThat(document.renders).hasSize(2)
+    }
+
+    @Test
+    fun `releasing a result that holds no bitmap does nothing`() = runTest {
+        renderer().release(RenderResult.OutOfMemory)
+        renderer().release(RenderResult.Unreadable)
     }
 
     @Test

@@ -5,10 +5,10 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.artifex.mupdf.fitz.Context
 import com.artifex.mupdf.fitz.Document
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfMetadata
 import io.github.myxomatom.lutrin.core.pdf.DocumentSource
-import io.github.myxomatom.lutrin.core.pdf.MemoryPressure
 import io.github.myxomatom.lutrin.core.pdf.PdfDocument
 import io.github.myxomatom.lutrin.core.pdf.PdfEngine
 import java.io.Closeable

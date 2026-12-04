@@ -114,9 +114,8 @@ Quatre défauts du même chemin de rendu (`PdfDocument.renderPage`) :
 - Plus aucun `IntArray` ni `Pixmap` de la taille de la cible dans le code de production ; la
   mémoire temporaire d'un rendu est bornée à 8 Mio. Une page très haute ne fait plus planter le
   lecteur : au pire, le `Bitmap` lui-même ne s'alloue pas, et le lecteur affiche `OutOfMemory`.
-- Le cache de MuPDF est borné et réduit sous la pression mémoire. Les caches de bitmaps du lecteur
-  (`BitmapCache`) ne réagissent **pas** encore à `onTrimMemory` : il faudrait relier le
-  `ReaderViewModel` à un signal de l'application ; laissé hors du lot 2 (point ouvert).
+- Le cache de MuPDF est borné et réduit sous la pression mémoire. ~~Les caches de bitmaps du
+  lecteur ne réagissent pas encore à `onTrimMemory`~~ : point résolu par l'amendement ci-dessous.
 - Une page de plusieurs bandes est rejouée depuis une `DisplayList` : un passage d'enregistrement
   en plus, puis un rejeu par bande, chaque rejeu ne dessinant que ce qui coupe la bande. Le surcoût
   n'a pas pu être mesuré sans appareil : à mesurer avec `ScrollBenchmark` (P90, P99) et noter ici.
@@ -130,3 +129,54 @@ Quatre défauts du même chemin de rendu (`PdfDocument.renderPage`) :
 - Changer `mupdfStoreSizeBytes` recompile toute la bibliothèque native (≈ 8 min sous Windows).
 - `MemoryTrimmer` crée le moteur au démarrage ; sans chargement natif, le coût est celui de
   quelques objets. Le benchmark de démarrage est à relancer sur appareil pour le confirmer.
+
+## Amendement du 2026-12-04 : les caches de bitmaps du lecteur suivent la pression mémoire
+
+Le point ouvert du lot 2 est résolu : quand Android signale une pression, les caches de bitmaps du
+lecteur ouvert se réduisent aussi.
+
+- **Signal.** `MemoryPressureSignal` (`core:domain`) expose `pressure: Flow<MemoryPressure>`, chaud
+  et sans rejeu (une pression ancienne ne veut plus rien dire). `MemoryPressureRelay` (`core:data`,
+  singleton Hilt) l'implémente avec un `SharedFlow` à tampon d'un, `DROP_OLDEST` : publier ne
+  suspend ni n'échoue jamais, et sans lecteur ouvert la pression est perdue. Il est aussi lié à
+  `MemoryPressurePublisher`, le côté qui publie. `MemoryTrimmer` publie **aussitôt**, sur le fil
+  principal où le système l'appelle, puis lance le moteur sur la portée d'application comme avant.
+  Faux de test : `FakeMemoryPressureSignal` (`core:testing`).
+- **`MemoryPressure` passe de `core:pdf` à `core:domain`.** Le signal n'a rien de propre au PDF et
+  `feature:reader` ne devait pas importer le moteur pour le suivre ; `core:pdf` dépend déjà de
+  `core:domain`, donc ni dupliquer l'énumération ni inverser une dépendance. Les imports changent,
+  rien d'autre.
+- **Lecteur.** `ReaderViewModel` reçoit le signal (un `MemoryPressureSignal.None` par défaut, pour
+  les tests et les aperçus) et l'écoute pendant toute sa vie ; il appelle
+  `PageRenderer.trimMemory(pressure)` si le document est affiché, sinon ne fait rien. Il ne
+  référence ni `Context` ni `ComponentCallbacks`.
+- **Comportement.** `MODERATE` : chaque cache (pages, aperçus) évince ses entrées les moins
+  récemment utilisées jusqu'à ne garder que la moitié de ses octets. `CRITICAL` : chaque cache est
+  vidé.
+- **Pourquoi vider aussi les pages visibles, sans écran blanc.** Une page affichée est tenue par le
+  composable (`produceState` de `PdfPage`), pas par le cache : le cache ne sert qu'à éviter un
+  nouveau rendu. Vider le cache laisse donc la page à l'écran ; seul le prochain affichage de cette
+  page, après un défilement, la rend de nouveau. Épargner « les pages visibles » ne libérerait rien
+  de plus qu'un défilement et obligerait le `ViewModel` à connaître la fenêtre visible. Le plus sûr
+  contre l'écran blanc n'est donc pas de les épargner dans le cache mais de ne jamais *recycler* un
+  bitmap affiché.
+- **Recyclage.** Avant, les bitmaps évincés n'étaient jamais recyclés (le ramasse-miettes s'en
+  chargeait) : un `Bitmap` recyclé encore dessiné lève une exception. Maintenant, une éviction
+  causée par `trim` recycle aussitôt (la pression demande de la mémoire *maintenant*), mais seulement
+  si l'écran ne tient pas le bitmap : `PageRenderer.renderPage` **prête** le bitmap à l'appelant
+  (`BitmapCache.retain`), qui le rend avec `PageRenderer.release` quand il ne le dessine plus
+  (`awaitDispose` du `produceState` de `PdfPage`, donc aussi quand la clé change ou que la page
+  quitte la composition). Un bitmap évincé alors qu'il est prêté sort du cache sans être recyclé ;
+  il l'est à son dernier `release`. Le prêt est pris dans le même segment sans suspension que la
+  lecture du cache, avant de rendre la main à l'appelant : aucune fenêtre où un `trim` passerait
+  entre les deux. Les évictions par capacité, `clear` et les changements d'options restent confiés
+  au ramasse-miettes (comportement inchangé). Le cache des aperçus (`recycleOnTrim = false`) et les
+  rendus de détail ne sont pas prêtés : ils sont laissés au ramasse-miettes, leur taille étant
+  petite (8 Mio).
+- **Fils.** Le signal est collecté sur le fil principal ; les rendus allouent hors de lui. `LruCache`
+  est synchronisé, et la table des prêts l'est aussi (`retain`/`release` sont sûrs de tout fil).
+- **Vignettes de la bibliothèque.** Elles ne sont pas dans un cache mémoire : ce sont des fichiers
+  (ADR 0015) chargés à l'affichage. Rien à réduire ; noté.
+- **Reste ouvert.** Les caches de MuPDF (`PageCache` de `core:pdf`, qui garde des pages natives, pas
+  des bitmaps) suivent déjà `PdfEngine.trimMemory` via le store. L'effet sur appareil se mesure avec
+  l'essai de §2.13 de `verification-appareil-m5.md`.

@@ -86,7 +86,11 @@ flowchart LR
   cookie de MuPDF et drapeau).
 - Mémoire native : le cache de MuPDF est borné à 64 Mio à la compilation (`FZ_JAVA_STORE_SIZE`) ;
   `PdfEngine.trimMemory(MemoryPressure)` le réduit ou le vide. Dans `:app`, `MemoryTrimmer`
-  (enregistré par `LutrinApplication`) relaie `onTrimMemory` hors du fil principal.
+  (enregistré par `LutrinApplication`) relaie `onTrimMemory` au moteur hors du fil principal, et le publie sur
+  `MemoryPressureSignal` (`core:domain`, `MemoryPressureRelay` de `core:data`) : le `ReaderViewModel`
+  l'écoute tant qu'il vit et appelle `PageRenderer.trimMemory`, qui réduit de moitié (`MODERATE`) ou
+  vide (`CRITICAL`) les caches de bitmaps ; un bitmap que l'écran dessine est prêté
+  (`retain`/`release`) et n'est jamais recyclé (ADR 0034, amendement).
 - Les erreurs natives deviennent des `PdfError` (`core:domain`) ; aucune n'atteint l'UI en crash.
 - Tests : sur la JVM avec la bibliothèque MuPDF compilée pour la machine de build, et
   instrumentés sur émulateur pour la bibliothèque Android.

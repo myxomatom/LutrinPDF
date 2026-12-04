@@ -12,6 +12,8 @@ import io.github.myxomatom.lutrin.core.domain.dispatchers.IoDispatcher
 import io.github.myxomatom.lutrin.core.domain.document.DocumentProperties
 import io.github.myxomatom.lutrin.core.domain.document.GetDocumentPropertiesUseCase
 import io.github.myxomatom.lutrin.core.domain.links.CheckExternalLinkUseCase
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressure
+import io.github.myxomatom.lutrin.core.domain.memory.MemoryPressureSignal
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
@@ -111,6 +113,7 @@ constructor(
     private val history: ReadingHistory,
     private val getDocumentProperties: GetDocumentPropertiesUseCase,
     private val checkExternalLink: CheckExternalLinkUseCase = CheckExternalLinkUseCase(),
+    private val memoryPressure: MemoryPressureSignal = MemoryPressureSignal.None,
 ) : ViewModel() {
     private val uri: String = checkNotNull(savedStateHandle[READER_URI_ARG]) { "Missing $READER_URI_ARG argument" }
     private val requestedPage: Int? = savedStateHandle.get<Int>(READER_PAGE_ARG)?.takeIf { it >= 0 }
@@ -209,6 +212,16 @@ constructor(
 
     init {
         viewModelScope.launch { open() }
+        viewModelScope.launch { memoryPressure.pressure.collect(::trimRenderer) }
+    }
+
+    /**
+     * Gives memory back to the caches of the open document (ADR 0034): half of them under moderate
+     * pressure, all of them under critical pressure, except what the screen draws. Nothing to do
+     * before the document is shown.
+     */
+    private fun trimRenderer(pressure: MemoryPressure) {
+        (documentState.value as? ReaderUiState.Ready)?.renderer?.trimMemory(pressure)
     }
 
     /**

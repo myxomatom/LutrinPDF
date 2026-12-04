@@ -452,6 +452,13 @@ changement y est signalé.
   documentation (`docs/dependencies.md` aligné sur le catalogue de versions).
 
 ### Corrigé
+- **Les caches de bitmaps du lecteur suivent la pression mémoire** (suite de l'ADR 0034, point
+  ouvert résolu) : à `onTrimMemory`, le lecteur ouvert réduit de moitié ses caches de pages et
+  d'aperçus (pression modérée, entrées les moins récentes évincées d'abord) ou les vide (pression
+  critique), et recycle aussitôt les bitmaps évincés, sauf ceux que l'écran dessine, recyclés
+  quand il les rend : une page affichée reste affichée. Nouveau signal `MemoryPressureSignal`
+  (`core:domain`, alimenté par `MemoryTrimmer`) ; `MemoryPressure` passe de `core:pdf` à
+  `core:domain`. Aucune permission ni dépendance nouvelle.
 - **Mémoire et fil du rendu** (audit du 2026-11-26, constats A2 à A5a, ADR 0034) :
   - une page très haute ou très zoomée ne fait plus planter le lecteur : le moteur dessine la page
     par bandes d'au plus 1 Mi pixels (4 Mio natifs et 4 Mio Java), au lieu d'allouer deux copies de
