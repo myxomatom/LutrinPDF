@@ -454,6 +454,9 @@ changement y est signalé.
   retirées : `ListItem` prend le titre en dernier lambda (`content`), le curseur de pages du lecteur
   utilise la variante à `SliderState` (seule à garder `thumb` et `track`), les feuilles du lecteur
   passent de `rememberModalBottomSheetState` à `rememberBottomSheetState`.
+- Robolectric 4.17 → 4.18.1, avec le jar Android 16 qu'il attend désormais
+  (`android-all-instrumented` `16-robolectric-13921718-2-i7`) : les tests tournent hors ligne avec
+  des jars résolus par Gradle, et l'ancien jar faisait échouer tous les tests Robolectric.
 - **Audit complet du 2026-11-26** (`docs/audits/2026-11-26-audit-complet.md`) : corrections de la
   documentation (`docs/dependencies.md` aligné sur le catalogue de versions).
 

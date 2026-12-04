@@ -234,6 +234,14 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
   to compile against version 37.1 »). Le niveau mineur est dans le catalogue (`compileSdkMinor`) et
   passe par `compileSdk { version = release(…) { minorApiLevel = … } }` (`KotlinAndroid.kt`,
   `third-party/mupdf`). AGP télécharge la plateforme manquante (local et CI) ; `targetSdk` reste 37.
+- **Robolectric hors ligne : les jars `android-all-instrumented` suivent la version de Robolectric**
+  (plugin `lutrin.android.robolectric`, `robolectric.offline=true`). Si le catalogue garde un jar
+  qu'une nouvelle version de Robolectric n'attend plus, **tous** les tests Robolectric échouent avec
+  `IllegalArgumentException at LocalDependencyResolver.java:50` (le fichier attendu n'est pas dans
+  `build/robolectric-android-all`). Dependabot ne monte que `robolectric` : à chaque montée, relever
+  les versions de `DefaultSdkProvider` (`javap -c -constants` sur le jar `robolectric`, suffixe
+  `-i` + `PREINSTRUMENTED_VERSION`) et mettre à jour `robolectricAndroidAll*`. Cas vécu avec 4.18.1
+  (#46) : le jar d'Android 16 est passé de `16-robolectric-13921718-i7` à `…-13921718-2-i7`.
 - **Merger une PR seulement quand sa CI est verte.** Une PR mergée avant la fin de sa CI ne
   prouve rien.
 - **CI GitHub** :
