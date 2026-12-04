@@ -4,7 +4,9 @@ package io.github.myxomatom.lutrin.core.pdf.mupdf
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfError
+import io.github.myxomatom.lutrin.core.domain.pdf.PdfRect
 import io.github.myxomatom.lutrin.core.pdf.DocumentSource
+import io.github.myxomatom.lutrin.core.pdf.MemoryPressure
 import java.io.File
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -211,6 +213,37 @@ class MuPdfEngineTest {
         assertThat(reported.failures).isEmpty()
     }
 
+    @Test
+    fun `trimMemory does not break an open document`() = runTest {
+        val engine = engine()
+        val document = engine.open(TestAssets.source(SCANNED)).getOrThrow() as MuPdfDocument
+        document.use {
+            val spec = RenderSpec(PdfRect(60f, 60f, 400f, 110f), 2f, 680, 100)
+            val before = document.renderPixels(0, spec)
+
+            engine.trimMemory(MemoryPressure.MODERATE)
+            val afterModerate = document.renderPixels(0, spec)
+            engine.trimMemory(MemoryPressure.CRITICAL)
+            val afterCritical = document.renderPixels(0, spec)
+
+            assertThat(afterModerate.contentEquals(before)).isTrue()
+            assertThat(afterCritical.contentEquals(before)).isTrue()
+            assertThat(document.pageSize(1).width).isGreaterThan(0f)
+        }
+    }
+
+    @Test
+    fun `trimMemory with no document open is harmless`() = runTest {
+        val engine = engine()
+
+        MemoryPressure.entries.forEach(engine::trimMemory)
+        engine.open(TestAssets.source("pdfs/simple_1page.pdf")).getOrThrow().close()
+        MemoryPressure.entries.forEach(engine::trimMemory)
+
+        assertThat(engine.open(TestAssets.source("pdfs/simple_1page.pdf")).getOrThrow().use { it.pageCount })
+            .isEqualTo(1)
+    }
+
     private fun copyOfTestPdf(path: String): File = TestAssets.file(path).copyTo(File(folder.root, File(path).name))
 
     private fun java.util.concurrent.Executor.isShutdownExecutor() =
@@ -218,6 +251,7 @@ class MuPdfEngineTest {
 
     private companion object {
         const val COUNT_MISMATCH = "pdfs/page_tree_count_mismatch.pdf"
+        const val SCANNED = "pdfs/scanned_images_only.pdf"
 
         /** Opaque white, 0xFFFFFFFF. */
         const val WHITE = -1

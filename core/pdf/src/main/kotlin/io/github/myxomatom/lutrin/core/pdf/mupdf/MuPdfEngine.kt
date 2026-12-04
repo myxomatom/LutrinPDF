@@ -19,6 +19,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
+/** Share of MuPDF's store kept under moderate memory pressure, in percent of its current size. */
+private const val MODERATE_STORE_PERCENT = 50
+
 /** MIME type passed to MuPDF to pick its PDF handler for in-memory and stream sources. */
 private const val PDF_MIME_TYPE = "application/pdf"
 
@@ -43,14 +46,29 @@ internal class MuPdfEngine @Inject constructor(
     private val dispatchers: DocumentDispatcherFactory,
     private val releaseFailures: ReleaseFailureReporter,
 ) : PdfEngine {
-    init {
-        // MuPDF warnings may quote document data: never write them to the system log.
-        Context.setLog(SilentLog)
+    /**
+     * Loads MuPDF's native library, on the first document only: creating the engine stays cheap,
+     * so that the app can hand it to its memory callbacks at startup (ADR 0034). MuPDF warnings
+     * may quote document data: they never reach the system log.
+     */
+    private val nativeLibrary = lazy { Context.setLog(SilentLog) }
+
+    /**
+     * Shrinks MuPDF's store, shared by every document and guarded by MuPDF's own locks: safe on any
+     * thread, while documents are drawn (a resource in use is never evicted). The JNI layer gives
+     * the calling thread its own MuPDF context. Before the first document, the library is not even
+     * loaded, and there is nothing to free.
+     */
+    override fun trimMemory(pressure: MemoryPressure) {
+        if (!nativeLibrary.isInitialized()) return
+        when (pressure) {
+            MemoryPressure.MODERATE -> Context.shrinkStore(MODERATE_STORE_PERCENT)
+            MemoryPressure.CRITICAL -> Context.emptyStore()
+        }
     }
 
-    override fun trimMemory(pressure: MemoryPressure) = Unit
-
     override suspend fun open(source: DocumentSource, password: String?): Result<PdfDocument> {
+        nativeLibrary.value
         val dispatcher = dispatchers.create()
         // Set on the document thread as soon as the document exists: if the caller is cancelled
         // while or right after it is built, withContext throws and drops its result, so this
