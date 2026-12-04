@@ -19,7 +19,12 @@ internal val JAVA_VERSION = JavaVersion.VERSION_17
  */
 internal fun Project.configureAndroidCommon(extension: CommonExtension) {
     extension.apply {
-        compileSdk = libs.version("compileSdk").toInt()
+        compileSdk {
+            version =
+                release(libs.version("compileSdk").toInt()) {
+                    minorApiLevel = libs.version("compileSdkMinor").toInt()
+                }
+        }
         defaultConfig.minSdk = libs.version("minSdk").toInt()
         defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         compileOptions.sourceCompatibility = JAVA_VERSION

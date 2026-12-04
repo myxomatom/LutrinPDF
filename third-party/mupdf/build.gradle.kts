@@ -30,7 +30,12 @@ val mupdfStoreSizeBytes = 64L shl 20
 
 android {
     namespace = "io.github.myxomatom.lutrin.thirdparty.mupdf"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version =
+            release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+    }
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
