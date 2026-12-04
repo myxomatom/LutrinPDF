@@ -56,7 +56,7 @@ F5. La documentation (B1 à B5) et l'amendement de l'ADR 0026 (X1) sont faits ai
 | Lot | Branche suggérée | Contenu | Priorité |
 |-----|------------------|---------|----------|
 | 1 | `fix/unreadable-page` | A1 | Avant toute nouvelle fonctionnalité de M5 |
-| 2 | `fix/render-memory` | A2, A3, A4, A5a (annulation d'un rendu en cours) | Haute |
+| 2 | `fix/render-memory` | A2, A3, A4, A5a (annulation d'un rendu en cours) | Haute : ✅ fait (PR #64, ADR 0034 ; mesures sur appareil à faire) |
 | 3 | `fix/reader-state-and-recents-errors` | Q1, Q2 | Moyenne |
 | 4 | `test/audit-2026-11-26` | A5b, T1, T2, T3, T4 | Moyenne |
 | 5 | `fix/incoming-uri-authority` | S1, S2, S4 | Basse, S1 avant M6 : ✅ fait (S1, S2, S4.2 PR #62 ; S4.1 PR #63) |

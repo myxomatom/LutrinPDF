@@ -42,6 +42,10 @@ sur un téléphone dépasse 300 Mo).
   gros documents, cela allonge l'ouverture. À mesurer avec les benchmarks (suite de M2) et, si
   besoin, lire les tailles à la demande.
 - La copie `Pixmap` → `Bitmap` (ADR 0007) est conservée en attendant ces mesures.
+  *Amendé par l'ADR 0034* : elle se fait par bandes, sur le fil du document ; un manque de mémoire
+  pendant le dessin donne aussi `OutOfMemory`. Le budget du lecteur compte désormais le cache natif
+  de MuPDF, borné à 64 Mio et réduit sous la pression mémoire (`onTrimMemory`) : 192 Mo au plus avec
+  le cache de bitmaps.
 - Restent pour la suite de M2 : ~~mode page par page horizontal (F03)~~ (fait, ADR 0011, qui
   réutilise ce rendu), module `:benchmark` (Macrobenchmark : ouverture, défilement),
   vérification des 60 images/s sur un appareil réel.

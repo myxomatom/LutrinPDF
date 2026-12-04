@@ -321,6 +321,34 @@ captures d'écran ne sont pas reproduites par les tests JVM. Noter l'appareil et
 - [ ] avec TalkBack, à 200 % de police et en thème sombre : la ligne se lit et s'atteint ;
 - [ ] sur un appareil sous Android 12 ou moins, et sur un Android 13 ou plus : même comportement.
 
+### 2.13 Mémoire et fil du rendu (audit A2 à A5a, ADR 0034)
+
+Branche `fix/render-memory`. Les tests JVM prouvent les bandes et l'abandon ; la mémoire réelle ne se
+voit que sur un téléphone. Noter l'appareil, sa mémoire et la version d'Android.
+
+- [ ] **Page très haute** : fabriquer un PDF d'une page de 595 × 6 000 pt (ou plus haute, par
+      exemple un ticket ou une bande dessinée en rouleau), l'ouvrir, ajuster à la largeur : la page
+      s'affiche entière, sans plantage ; zoomer au maximum et faire défiler jusqu'en bas : les rendus
+      de détail arrivent, aucun plantage (`adb logcat | grep -i OutOfMemory` : rien, ou un manque
+      de mémoire intercepté sans arrêt de l'application) ;
+- [ ] **Gros document** : `large_600pages.pdf`, défilement rapide du début à la fin puis zoom
+      maximal sur une page : aucun plantage, aucune page restée blanche après l'arrêt ;
+- [ ] **Empreinte native** : ouvrir `scanned_images_only.pdf`, aller et venir entre ses pages, puis
+      `adb shell dumpsys meminfo io.github.myxomatom.lutrin.debug` : noter `Native Heap` et le
+      total ; comparer avec la même manipulation sur une build de `main` d'avant cette branche
+      (attendu : nettement moins, le cache de MuPDF étant passé de 256 à 64 Mio). Même essai avec
+      `large_600pages.pdf` ;
+- [ ] **Pression mémoire** : document numérisé ouvert, noter `dumpsys meminfo`, puis
+      `adb shell am send-trim-memory io.github.myxomatom.lutrin.debug RUNNING_LOW` (réduction de
+      moitié) et `adb shell am send-trim-memory io.github.myxomatom.lutrin.debug BACKGROUND`
+      (application en arrière-plan d'abord : cache vidé) ; `Native Heap` baisse ; revenir au
+      document : il s'affiche de nouveau, sans erreur ni page « endommagée » ;
+- [ ] `send-trim-memory` **avant** d'ouvrir le moindre document : aucun plantage ;
+- [ ] **Annulation** : sur un document numérisé, zoom maximal puis défilement rapide : les pages
+      quittées ne bloquent pas les suivantes (les rendus de détail suivent le doigt) ;
+- [ ] **Benchmarks** (§3) : `ScrollBenchmark` (P90 et P99) et `StartupBenchmark` à froid ne
+      régressent pas par rapport aux références ; noter les chiffres dans l'ADR 0034.
+
 ## 3. Benchmarks et Baseline Profile à relancer
 
 Le lot de clôture n'a touché ni le Baseline Profile ni les benchmarks. M5 a ajouté du travail dans le
