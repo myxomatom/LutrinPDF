@@ -22,8 +22,9 @@ sealed interface RenderResult {
     data object Unreadable : RenderResult
 
     /**
-     * Memory ran out for the bitmap: the caches are emptied and nothing is shown; a later
-     * rendering of the page, after a scroll or a zoom, may succeed (`SPEC.md` §6).
+     * Memory ran out, for the bitmap or while the engine drew into it (ADR 0034): the caches are
+     * emptied and nothing is shown; a later rendering of the page, after a scroll or a zoom, may
+     * succeed (`SPEC.md` §6).
      */
     data object OutOfMemory : RenderResult
 }
