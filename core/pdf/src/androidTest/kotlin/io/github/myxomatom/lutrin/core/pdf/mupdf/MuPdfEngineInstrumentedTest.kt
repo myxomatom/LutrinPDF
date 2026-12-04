@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.artifex.mupdf.fitz.PDFDocument
+import com.artifex.mupdf.fitz.Rect
 import com.google.common.truth.Truth.assertThat
 import io.github.myxomatom.lutrin.core.domain.pdf.PageRotation
 import io.github.myxomatom.lutrin.core.domain.pdf.PdfDestination
@@ -450,6 +452,34 @@ class MuPdfEngineInstrumentedTest {
         }
     }
 
+    @Test
+    fun rendersAVeryTallPageIntoABitmapWithoutRunningOutOfMemory() = runTest {
+        // 595 × 6 000 pt at 1 440 px: an 84 MB bitmap, which the engine draws band by band
+        // instead of copying it whole through the Java heap (audit A2, ADR 0034).
+        val file = File(targetContext.cacheDir, "tall_page.pdf")
+        val pdf = PDFDocument()
+        try {
+            val contents = "0 g 50 50 495 5900 re f 1 g 100 100 395 5800 re f"
+            pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, PAGE_WIDTH, TALL_HEIGHT), 0, pdf.newDictionary(), contents))
+            pdf.save(file.absolutePath, "")
+        } finally {
+            pdf.destroy()
+        }
+        engine.open(DocumentSource.FromFile(file)).getOrThrow().use { document ->
+            val bitmap = Bitmap.createBitmap(TALL_WIDTH_PX, TALL_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+            try {
+                document.renderPage(0, bitmap, PdfRect(0f, 0f, PAGE_WIDTH, TALL_HEIGHT), TALL_WIDTH_PX / PAGE_WIDTH)
+
+                // The black frame at the top and at the very bottom: the last band is drawn too.
+                assertThat(Color.red(bitmap.getPixel(TALL_WIDTH_PX / 2, TALL_FRAME_TOP_PX))).isLessThan(DARK)
+                assertThat(Color.red(bitmap.getPixel(TALL_WIDTH_PX / 2, TALL_FRAME_BOTTOM_PX))).isLessThan(DARK)
+                assertThat(bitmap.getPixel(TALL_WIDTH_PX / 2, TALL_HEIGHT_PX / 2)).isEqualTo(Color.WHITE)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
     private companion object {
         const val DARK = 0x60
         const val COLOR_TOLERANCE = 6
@@ -457,6 +487,13 @@ class MuPdfEngineInstrumentedTest {
         const val INK_TOLERANCE = 0.05f
         const val PAGE_WIDTH = 595f
         const val PAGE_HEIGHT = 842f
+        const val TALL_HEIGHT = 6000f
+        const val TALL_WIDTH_PX = 1440
+        const val TALL_HEIGHT_PX = 14521
+
+        /** Rows of the black frame of the tall page, near its top and its bottom. */
+        const val TALL_FRAME_TOP_PX = 181
+        const val TALL_FRAME_BOTTOM_PX = 14340
 
         // Targets of the links of TestFiles.Pdf.LINKS, in points from the top of the page.
         const val MIDDLE_OF_PAGE = 421f

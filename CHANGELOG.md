@@ -452,6 +452,19 @@ changement y est signalé.
   documentation (`docs/dependencies.md` aligné sur le catalogue de versions).
 
 ### Corrigé
+- **Mémoire et fil du rendu** (audit du 2026-11-26, constats A2 à A5a, ADR 0034) :
+  - une page très haute ou très zoomée ne fait plus planter le lecteur : le moteur dessine la page
+    par bandes d'au plus 1 Mi pixels (4 Mio natifs et 4 Mio Java), au lieu d'allouer deux copies de
+    la taille du bitmap ; un manque de mémoire pendant le dessin vide les caches et donne
+    `RenderResult.OutOfMemory`, comme pour l'allocation du bitmap ;
+  - les pixels sont dessinés et copiés dans le bitmap sur le fil du document, plus jamais sur le
+    fil principal (KDoc de `PdfDocument.renderPage`) ;
+  - le cache natif de MuPDF est borné à 64 Mio (256 Mio auparavant) et réduit quand le système
+    manque de mémoire : nouvelle fonction `PdfEngine.trimMemory(MemoryPressure)`, appelée par
+    `MemoryTrimmer` sur `onTrimMemory` ; la bibliothèque native n'est plus chargée à la création
+    du moteur, mais à l'ouverture du premier document ;
+  - l'annulation d'un rendu en cours l'interrompt aussitôt, sans attendre le dispatcher de
+    l'appelant, et un test le prouve.
 - **Textes** (F19) : typographie française de « À propos » (espaces insécables avant « : ; ? ! » et
   dans les guillemets) ; orthographe anglaise unifiée (« licences », date « 3 November 2026 »).
 - **Tests instrumentés** : `SearchInstrumentedTest`, `SelectionInstrumentedTest` et

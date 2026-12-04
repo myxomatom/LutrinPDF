@@ -17,6 +17,12 @@ val isWindowsHost = hostOs.startsWith("Windows")
 // The desktop JNI library is only built on Linux (ADR 0013); core:pdf reads this flag.
 val isHostJniSupported = hostOs.startsWith("Linux")
 
+// Size of MuPDF's store, its cache of decoded images, fonts and glyphs shared by every document
+// (ADR 0034): 64 MiB instead of the 256 MiB of FZ_STORE_DEFAULT, counted with the bitmap cache of
+// ADR 0008 in the memory budget of the reader. The same value goes to the desktop library of the
+// JVM tests (build-host-jni.sh). The store also shrinks on onTrimMemory (PdfEngine.trimMemory).
+val mupdfStoreSizeBytes = 64L shl 20
+
 // Fonts (ADR 0025): Artifex's Android.mk, left unchanged, sets TOFU_NOTO, TOFU_CJK and TOFU_SIL,
 // so no fallback font is compiled. CJK text whose font is not embedded in the PDF is drawn with
 // the device's CJK fonts (androidfonts.c reads /system/fonts), and with boxes on a device
@@ -40,7 +46,9 @@ android {
                 // compiled out, so that no symbol points to a resource that is absent. Lutrin does
                 // not lay out HTML or EPUB, the only use of the patterns (ADR 0030). Artifex's
                 // Android.mk is left unchanged: it passes this variable to every library it builds.
-                arguments += "MUPDF_EXTRA_CFLAGS=-DFZ_ENABLE_HYPHEN=0"
+                // Artifex's Android.mk passes this variable to every library it builds, and so the
+                // store size to the JNI library (platform/java/jni/context.c, FZ_JAVA_STORE_SIZE).
+                arguments += "MUPDF_EXTRA_CFLAGS=-DFZ_ENABLE_HYPHEN=0 -DFZ_JAVA_STORE_SIZE=$mupdfStoreSizeBytes"
                 // Windows limits a command line to 32 767 characters; the archive command of
                 // libmupdf_core.a lists hundreds of objects by absolute path and fails with
                 // "make (e=87)". Short commands pass the object lists through response files.
@@ -119,7 +127,14 @@ val buildMupdfHostJni =
         inputs.file(mupdfDir.file("platform/java/mupdf_native.c"))
         outputs.dir(hostJniDir)
         environment("JAVA_HOME", providers.systemProperty("java.home").get())
-        commandLine("sh", "build-host-jni.sh", hostJniDir.get().asFile.absolutePath, buildJobs.toString())
+        inputs.property("storeSizeBytes", mupdfStoreSizeBytes)
+        commandLine(
+            "sh",
+            "build-host-jni.sh",
+            hostJniDir.get().asFile.absolutePath,
+            buildJobs.toString(),
+            mupdfStoreSizeBytes.toString(),
+        )
     }
 
 /** Directory containing the host JNI library, for `java.library.path` in tests. */

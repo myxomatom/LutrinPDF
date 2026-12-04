@@ -80,6 +80,13 @@ flowchart LR
 ```
 
 - Un thread par document : tous les objets MuPDF y vivent et y sont détruits (`close()`).
+- Rendu par bandes (ADR 0034) : `renderPage` dessine la page par tranches d'au plus 1 Mi pixels,
+  rejouées depuis une `DisplayList` quand il en faut plusieurs, et les copie dans le `Bitmap` sur
+  le fil du document (`PixelSink`). L'annulation abandonne le dessin aussitôt (`RenderAbort` :
+  cookie de MuPDF et drapeau).
+- Mémoire native : le cache de MuPDF est borné à 64 Mio à la compilation (`FZ_JAVA_STORE_SIZE`) ;
+  `PdfEngine.trimMemory(MemoryPressure)` le réduit ou le vide. Dans `:app`, `MemoryTrimmer`
+  (enregistré par `LutrinApplication`) relaie `onTrimMemory` hors du fil principal.
 - Les erreurs natives deviennent des `PdfError` (`core:domain`) ; aucune n'atteint l'UI en crash.
 - Tests : sur la JVM avec la bibliothèque MuPDF compilée pour la machine de build, et
   instrumentés sur émulateur pour la bibliothèque Android.

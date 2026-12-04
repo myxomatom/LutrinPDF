@@ -35,6 +35,17 @@ interface PdfEngine {
      *   [PdfError.Unreadable] or [PdfError.NotAccessible].
      */
     suspend fun open(source: DocumentSource, password: String? = null): Result<PdfDocument>
+
+    /**
+     * Gives memory back to the system (audit A3, ADR 0034): empties part or all of the engine's
+     * cache of decoded images, fonts and glyphs, which the next renderings rebuild as needed. Open
+     * documents stay usable. Does nothing before the first document is opened.
+     *
+     * Safe to call from any thread, while documents are drawn: the cache is shared by every
+     * document and guarded by the engine's own locks, and what a drawing in progress uses is kept.
+     * It may take a few milliseconds: call it off the main thread.
+     */
+    fun trimMemory(pressure: MemoryPressure)
 }
 
 /** Where a document is read from. */
@@ -109,14 +120,20 @@ interface PdfDocument : Closeable {
      * ([region] left, top) of the page, and one point covers [scale] pixels; whatever falls
      * outside [target] is not drawn. Cancelling the calling coroutine aborts the rendering.
      *
+     * [target] is written on the engine's own thread, band by band (ADR 0034): the caller must not
+     * read, recycle or reuse it before this function returns. The engine never holds a second copy
+     * of the whole target, so a very large [target] costs its own size and a few megabytes more.
+     *
      * @param target mutable [Bitmap.Config.ARGB_8888] bitmap receiving the pixels.
      * @param region area of the page to draw, in page coordinates.
      * @param scale pixels per point (1 = 72 dpi).
      * @param options how to draw the page (ADR 0028): its colours, original by default. Night
      *   inverts the lightness, keeping hues, then maps the result onto the night paper and ink;
      *   sepia filters the colours onto its paper and ink ([DocumentColorMode]).
-     * @throws PdfError.Unreadable if the page cannot be loaded or drawn; [target] is then left
-     *   unchanged.
+     * @throws PdfError.Unreadable if the page cannot be loaded or drawn; [target] may then hold
+     *   the bands drawn before the failure.
+     * @throws OutOfMemoryError if the Java heap has no room left for a band: the caller may empty
+     *   its caches and try again later.
      */
     suspend fun renderPage(
         index: Int,

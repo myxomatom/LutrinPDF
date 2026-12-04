@@ -48,6 +48,8 @@ uniquement d'un émulateur, alors que la couverture Kover ne compte que les test
 7. **Rendu** : MuPDF dessine dans un `Pixmap` BGRA dont les pixels sont copiés dans le `Bitmap`
    (`setPixels`). Plus simple et testable sur JVM que `AndroidDrawDevice` ; le coût de la copie
    sera mesuré au jalon M2 (tuiles), avec repli sur `AndroidDrawDevice` si nécessaire.
+   *Amendé par l'ADR 0034* : la page est dessinée et copiée par bandes d'au plus 1 Mi pixels, sur
+   le fil du document ; plus aucune copie de la taille de la cible. `AndroidDrawDevice` reste écarté.
    Le mode nuit utilise `invertLuminance()` : la luminosité est inversée, les teintes conservées.
 8. **Sécurité** : le JavaScript PDF est désactivé à l'ouverture (`disableJs`) ; les messages de
    MuPDF sont ignorés (`Context.setLog`), car ils peuvent citer le contenu du document.

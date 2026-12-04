@@ -1,7 +1,7 @@
 # Reprendre le développement
 
 > Point d'entrée d'une nouvelle session (personne ou agent). Mis à jour à la fin de chaque
-> session de travail. **Dernière mise à jour : 2026-12-03 (récents : copie locale facultative des documents reçus, ADR 0033).**
+> session de travail. **Dernière mise à jour : 2026-12-04 (lot 2 de l'audit : mémoire et fil du rendu, ADR 0034).**
 > L'état détaillé par jalon et par vue est dans [`ROADMAP.md` §0](../ROADMAP.md) ; ce fichier dit
 > où on en est, ce qui reste à faire en premier, et les pièges déjà rencontrés.
 
@@ -64,7 +64,9 @@ Historique des PR (les PR de Dependabot, #5, #20 à #23, #34 à #36, #38, #45, s
    1. ~~Benchmarks M4~~ faits le 2026-11-21 (ADR 0012, « Mesures M4 ») ; ~~essais de
       [`verification-appareil-m4.md`](verification-appareil-m4.md)~~ faits (53 essais) ;
    2. ~~Corrections de l'audit du 2026-11-26~~ : **A1** (page illisible, ADR 0031) fusionnée par la
-      PR #52 ; **T1** et **T2** faites par le lot de clôture de M5 ; le reste est suivi dans
+      PR #52 ; **T1** et **T2** faites par le lot de clôture de M5 ; **lot 2** (A2, A3, A4, A5a :
+      rendu par bandes, cache natif borné, ADR 0034) en PR #64, essais sur appareil en §2.13 de
+      `verification-appareil-m5.md` ; le reste est suivi dans
       [`docs/audits/2026-11-26-plan-de-correction.md`](audits/2026-11-26-plan-de-correction.md) (lots
       2 à 4 : mémoire et fil du rendu, qualité, tests restants T3 et T4) ;
    3. **M5, lots 1 à 5**, tous dans `main` : impression (F15, ADR 0026, PR #50), partage et
@@ -244,6 +246,15 @@ elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur 
     bibliothèque : fournir `LocalLayoutDirection` dans le test ;
   - ne pas lancer deux Gradle en même temps sur le même module (le premier échoue avec
     `EOFException` sur `testDebugUnitTest`).
+- **Rendu par bandes** (ADR 0034) : `renderPage` écrit la cible sur le fil du document, bande
+  par bande ; ne pas lire ni réutiliser le bitmap avant le retour. Sur la JVM, rendre avec
+  `MuPdfDocument.render(index, spec, sink, bandPixels)` ; `renderPixels` (sources de test) assemble
+  un tableau entier pour les comparaisons, à ne jamais reproduire dans le code de production. Un
+  `OutOfMemoryError` peut sortir de `renderPage` : l'appelant l'intercepte (`PageRenderer`).
+- **Taille du cache natif de MuPDF** : `mupdfStoreSizeBytes` (`third-party/mupdf/build.gradle.kts`)
+  part dans `MUPDF_EXTRA_CFLAGS` ; le modifier recompile toute la bibliothèque native. `MuPdfEngine`
+  ne charge plus la bibliothèque dans son constructeur mais à la première ouverture : un test qui
+  utilise une classe MuPDF directement avant d'ouvrir un document n'a pas le journal silencieux.
 - **Erreurs par page du moteur** : toute fonction de `PdfDocument` qui prend un index de page
   peut lever `PdfError.Unreadable` sur un document qui s'est pourtant ouvert (ADR 0031). Un nouvel
   appelant l'intercepte ; dans les tests, `FakePdfDocument.unreadablePages` simule ces pages.

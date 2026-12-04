@@ -2,7 +2,6 @@
 package io.github.myxomatom.lutrin.core.pdf.mupdf
 
 import android.graphics.Bitmap
-import com.artifex.mupdf.fitz.Cookie
 import com.artifex.mupdf.fitz.Document
 import io.github.myxomatom.lutrin.core.domain.pdf.OutlineItem
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
@@ -22,13 +21,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -70,38 +69,40 @@ internal class MuPdfDocument(
         require(target.isMutable && target.config == Bitmap.Config.ARGB_8888) {
             "Target must be a mutable ARGB_8888 bitmap"
         }
-        val pixels = renderPixels(index, RenderSpec(region, scale, target.width, target.height, options))
-        target.setPixels(pixels, 0, target.width, 0, 0, target.width, target.height)
+        val width = target.width
+        val sink = PixelSink { pixels, top -> target.setPixels(pixels, 0, width, 0, top, width, pixels.size / width) }
+        render(index, RenderSpec(region, scale, width, target.height, options), sink)
     }
 
     /**
-     * Renders like [renderPage] into an array of ARGB pixels, row by row: the platform-free
-     * part of the rendering, testable on the JVM. Cancelling the caller aborts the drawing.
+     * Renders like [renderPage] into [sink], band by band (ADR 0034): the platform-free part of the
+     * rendering, testable on the JVM. Every band is drawn and handed to [sink] on the document
+     * thread, never on the caller's (audit A4).
      *
-     * The [Cookie] is the one MuPDF object deliberately created and destroyed on the caller's
-     * thread rather than on the document thread (ADR 0007): it is a plain native counter block,
-     * tied to no document, that MuPDF designed to be shared between threads — the document
-     * thread reads it while drawing and [Cookie.abort] is called from the cancellation handler.
-     * Owning it here guarantees it outlives the drawing and is destroyed exactly once.
+     * Cancelling the caller aborts the drawing at once: the abort is requested from the
+     * cancellation itself, before the caller's dispatcher runs anything (audit A5a), and the
+     * document thread stops within the band it is drawing.
      *
+     * @param bandPixels most pixels drawn and handed to [sink] at once.
      * @throws PdfError.PageOutOfRange if [index] is not a page of the document.
      * @throws PdfError.Unreadable if the page cannot be loaded or drawn.
      * @throws PdfError.Closed if the document is closed.
      */
-    internal suspend fun renderPixels(index: Int, spec: RenderSpec): IntArray {
-        val cookie = Cookie()
-        return try {
+    internal suspend fun render(index: Int, spec: RenderSpec, sink: PixelSink, bandPixels: Int = BAND_PIXELS) {
+        require(bandPixels > 0) { "A band holds at least one pixel" }
+        RenderAbort().use { abort ->
             coroutineScope {
-                val watcher = launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
-                watcher.invokeOnCompletion { cookie.abort() }
+                val watcher =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        suspendCancellableCoroutine<Unit> { waiting -> waiting.invokeOnCancellation { abort.abort() } }
+                    }
                 try {
-                    onDocumentThread { pages[index].drawPixels(spec, cookie) }
+                    onDocumentThread { pages[index].drawBands(spec, abort, sink, bandPixels) }
                 } finally {
+                    // Also aborts, harmlessly: the drawing is over, and the cookie still alive.
                     watcher.cancel()
                 }
             }
-        } finally {
-            cookie.destroy()
         }
     }
 

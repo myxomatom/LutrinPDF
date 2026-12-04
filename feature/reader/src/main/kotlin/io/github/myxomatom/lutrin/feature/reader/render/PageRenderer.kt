@@ -21,6 +21,9 @@ private const val PREVIEW_CACHE_BYTES = 8L * 1024 * 1024
  * they never push the pages on screen out of theirs. Renderings are cancelled with the calling
  * coroutine, e.g. when a page leaves the screen or the slider aims at another page.
  *
+ * Running out of memory, for the bitmap or while the engine draws into it (ADR 0034), empties
+ * both caches and gives [RenderResult.OutOfMemory]: a later rendering may succeed.
+ *
  * A page the engine cannot read ([PdfError.Unreadable], ADR 0031) gives
  * [RenderResult.Unreadable] instead of an exception, and is never cached: the reader stays open
  * and shows the page as damaged. Other engine errors ([PdfError.Closed] once the reader is leaving,
@@ -164,6 +167,11 @@ class PageRenderer(
             // A damaged page is an expected outcome (SPEC.md §3): free its pixels at once.
             bitmap.recycle()
             RenderResult.Unreadable
+        } catch (ignored: OutOfMemoryError) {
+            // The engine found no room for a band (ADR 0034): same outcome as for the bitmap.
+            bitmap.recycle()
+            freeCaches()
+            RenderResult.OutOfMemory
         }
     }
 
@@ -173,8 +181,12 @@ class PageRenderer(
     private fun allocateOrNull(width: Int, height: Int): Bitmap? = try {
         createBitmap(width, height)
     } catch (error: OutOfMemoryError) {
+        freeCaches()
+        null
+    }
+
+    private fun freeCaches() {
         cache.clear()
         previewCache.clear()
-        null
     }
 }
