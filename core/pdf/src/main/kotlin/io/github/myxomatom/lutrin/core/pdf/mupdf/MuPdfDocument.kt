@@ -2,7 +2,6 @@
 package io.github.myxomatom.lutrin.core.pdf.mupdf
 
 import android.graphics.Bitmap
-import com.artifex.mupdf.fitz.Cookie
 import com.artifex.mupdf.fitz.Document
 import io.github.myxomatom.lutrin.core.domain.pdf.OutlineItem
 import io.github.myxomatom.lutrin.core.domain.pdf.PageSize
@@ -22,13 +21,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -76,8 +75,13 @@ internal class MuPdfDocument(
     }
 
     /**
-     * Renders like [renderPage] into [sink]: the platform-free part of the rendering, testable on
-     * the JVM. Cancelling the caller aborts the drawing.
+     * Renders like [renderPage] into [sink], band by band (ADR 0034): the platform-free part of the
+     * rendering, testable on the JVM. Every band is drawn and handed to [sink] on the document
+     * thread, never on the caller's (audit A4).
+     *
+     * Cancelling the caller aborts the drawing at once: the abort is requested from the
+     * cancellation itself, before the caller's dispatcher runs anything (audit A5a), and the
+     * document thread stops within the band it is drawing.
      *
      * @param bandPixels most pixels drawn and handed to [sink] at once.
      * @throws PdfError.PageOutOfRange if [index] is not a page of the document.
@@ -85,23 +89,21 @@ internal class MuPdfDocument(
      * @throws PdfError.Closed if the document is closed.
      */
     internal suspend fun render(index: Int, spec: RenderSpec, sink: PixelSink, bandPixels: Int = BAND_PIXELS) {
-        val cookie = Cookie()
-        val pixels =
-            try {
-                coroutineScope {
-                    val watcher = launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
-                    watcher.invokeOnCompletion { cookie.abort() }
-                    try {
-                        onDocumentThread { pages[index].drawPixels(spec, cookie) }
-                    } finally {
-                        watcher.cancel()
+        require(bandPixels > 0) { "A band holds at least one pixel" }
+        RenderAbort().use { abort ->
+            coroutineScope {
+                val watcher =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        suspendCancellableCoroutine<Unit> { waiting -> waiting.invokeOnCancellation { abort.abort() } }
                     }
+                try {
+                    onDocumentThread { pages[index].drawBands(spec, abort, sink, bandPixels) }
+                } finally {
+                    // Also aborts, harmlessly: the drawing is over, and the cookie still alive.
+                    watcher.cancel()
                 }
-            } finally {
-                cookie.destroy()
             }
-        check(bandPixels > 0)
-        sink.write(pixels, 0)
+        }
     }
 
     override suspend fun outline(): List<OutlineItem> = onDocumentThread {
