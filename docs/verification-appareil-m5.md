@@ -19,6 +19,9 @@ Les PDF sont dans `core/testing/src/main/assets/pdfs/` (voir `core/testing/READM
 adb push core/testing/src/main/assets/pdfs/. /sdcard/Download/lutrin-tests/
 ```
 
+Sous Git Bash (Windows), préfixer par `MSYS_NO_PATHCONV=1` : sinon `/sdcard/...` est converti en
+`C:/Program Files/Git/sdcard/...` et la copie échoue sans bruit (vécu le 2026-12-13).
+
 Mots de passe (données de test, pas des secrets) : `encrypted_password_lutrin.pdf` = `lutrin`,
 `encrypted_rc4_128.pdf` = `lutrin-rc4`, `encrypted_aes_128.pdf` = `lutrin-aes128`,
 `encrypted_owner_password_only.pdf` : aucun (mot de passe propriétaire `lutrin-owner`).
@@ -35,20 +38,27 @@ confirme ce que l'émulateur ne montre pas (polices du système, `PrintManager`,
 ./gradlew :app:connectedDebugAndroidTest :core:pdf:connectedDebugAndroidTest
 ```
 
-- [ ] `AccessibilityInstrumentedTest` (**nouveau**, 12 tests : bibliothèque avec un récent, lecteur,
+- [x] `AccessibilityInstrumentedTest` (**nouveau**, 12 tests : bibliothèque avec un récent, lecteur,
       recherche, table des matières, « Affichage », « Propriétés », « Aller à la page », lien
       externe, mot de passe, erreur, paramètres, À propos). Chaque échec nomme la vue et la règle
       de l'*Accessibility Test Framework* (cible tactile, nom, contraste). Verts sur la CI
       (émulateurs API 26 et 37) depuis la PR #57, où ils ont trouvé la poignée de 32 dp des feuilles ;
       à relancer ici pour confirmer sur le téléphone. Un défaut trouvé se
       corrige dans l'interface, sans désactiver de règle (`AGENTS.md` §5) ;
-- [ ] `SearchInstrumentedTest`, `SelectionInstrumentedTest`, `LinksInstrumentedTest` (assertions
+- [x] `SearchInstrumentedTest`, `SelectionInstrumentedTest`, `LinksInstrumentedTest` (assertions
       explicites ajoutées, audit T2) ;
-- [ ] `PrintInstrumentedTest` (lot 1), `ShareInstrumentedTest` (lot 2), `ReadingOptionsInstrumentedTest`
+- [x] `PrintInstrumentedTest` (lot 1), `ShareInstrumentedTest` (lot 2), `ReadingOptionsInstrumentedTest`
       (lot 4), `MuPdfEngineInstrumentedTest` dont `rendersInNightAndSepiaColours` (lot 3) et
       `rendersTurnedPages` (lot 5), `CjkFallbackFontInstrumentedTest` ;
-- [ ] **Si la page endommagée change un test** : `MuPdfEngineInstrumentedTest` ouvre
+- [x] **Si la page endommagée change un test** : `MuPdfEngineInstrumentedTest` ouvre
       `page_tree_count_mismatch.pdf` (PR #52).
+
+**Résultat du 2026-12-13** (Xiaomi 23013PC75G, Android 15 / HyperOS, `main` 584a913) :
+`:core:pdf` 28 tests sur 28, `:app` 31 tests sur 31 (les 9 classes, dont les 12 tests
+d'accessibilité), aucun échec. Deux pièges avant d'y arriver : une ancienne version de debug signée
+avec une autre clé bloquait l'installation (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, il faut la
+désinstaller), et la confirmation d'installation de HyperOS expire vite
+(`INSTALL_FAILED_USER_RESTRICTED`) : rester devant le téléphone ou activer « Installer via USB ».
 
 ## 2. Essais à la main
 
@@ -391,9 +401,9 @@ et ouverture de la **bibliothèque avec 50 récents** (vignettes). Si un scénar
 Baseline Profile (`generateBaselineProfile`, qui parcourt déjà démarrage, lecture, recherche, table des
 matières et sélection) puis refaire la série avant et après, comme en M4.
 
-- [ ] séries refaites, tableau ci-dessus mis à jour dans l'ADR 0012 (« Mesures M5 ») ;
-- [ ] Baseline Profile régénéré et committé (`app/src/release/generated/`) si les temps l'exigent ;
-- [ ] taille des APK par ABI sous 15 Mo (`SPEC.md` §3) : `ls -l app/build/outputs/apk/release/`.
+- [x] séries refaites le 2026-12-13, résultats dans l'ADR 0012 (« Mesures M5 ») : tous les P90 sous 16 ms ;
+- [x] Baseline Profile régénéré et committé (`app/src/release/generated/`) ; il n'a plus d'effet mesurable sur le démarrage à froid (tâche ouverte, ADR 0012) ;
+- [x] taille des APK par ABI sous 15 Mo (`SPEC.md` §3) : arm64-v8a 12,1 Mio, armeabi-v7a 8,9 Mio, x86_64 12,5 Mio (2026-12-13).
 
 ## 4. État des critères d'acceptation du MVP (`SPEC.md` §8)
 

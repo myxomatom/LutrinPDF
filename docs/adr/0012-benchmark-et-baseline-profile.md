@@ -223,3 +223,46 @@ lignes, `startup-prof.txt` de 11 320 à 13 078. Il contient désormais 1 104 rè
   (434,0 puis 426,8 ms avec le même profil de M2 puis le nouveau) ; la différence entre les deux
   profils est dans le bruit de mesure pour le démarrage à froid avec profil, mais l'écart avec
   la série sans profil est net.
+
+## Mesures M5, 2026-12-13
+
+Appareil : Xiaomi 23013PC75G, Android 15 / HyperOS, build `benchmarkRelease`, sur `main` après les
+PR de M5, la copie locale (#61), l'audit S1/S2/S4 (#62, #63), la mémoire du rendu (#64, #65,
+ADR 0034) et les montées Compose BOM 2026.11.01 et Robolectric 4.18.1 (#66, #67). Aucun benchmark
+n'a planté. Deux séries : avec le profil de M4, puis avec le profil régénéré.
+
+| Benchmark | M4 (2026-11-21) | M5, profil de M4 | M5, profil régénéré |
+|-----------|-----------------|------------------|---------------------|
+| `ScrollBenchmark.continuousScroll`, `frameDurationCpuMs` P50 / P90 / P99 | 3,4 / 4,7 / 11,7 ms | 3,6 / 5,0 / 12,4 ms | 3,5 / 5,2 / 12,6 ms |
+| `ScrollBenchmark.pageByPage`, P90 / P99 | 7,6 / 14,6 ms | 9,0 / 14,2 ms | 7,8 / 13,0 ms |
+| `OpenDocumentBenchmark.openLargeDocumentCold`, `timeToFullDisplayMs` médiane | 819 ms | 783 ms | 808 ms |
+| `StartupBenchmark` à froid, avec profil | 426,8 ms | 415,4 ms | 433,2 ms |
+| `StartupBenchmark` à froid, sans profil | 483,4 ms | 437,0 ms | 430,8 ms |
+| `StartupBenchmark` à chaud | 148,6 ms | 139,7 ms | 143,9 ms |
+| `SearchBenchmark.nextResultsThenScroll`, P50 / P90 / P99 | 3,4 / 5,4 / 12,0 ms | 3,6 / 5,7 / 13,7 ms | 3,5 / 5,6 / 13,1 ms |
+| `OutlineBenchmark.openAndJump`, P50 / P90 / P99 | 3,9 / 10,4 / 27,1 ms | 9,2 / 12,6 / 43,8 ms | 4,5 / 15,6 / 32,6 ms |
+
+**Profil régénéré** (22 min) : `baseline-prof.txt` passe de 23 620 à 23 638 lignes,
+`startup-prof.txt` de 13 078 à 12 577 ; 1 282 règles pour `feature/reader/` (1 104 avant). Il est
+committé avec ces mesures, parce qu'il décrit le code actuel (rotation, couleurs du document,
+impression, rendu par bandes).
+
+**Analyse.**
+
+- Tous les P90 restent sous 16 ms et aucun scénario ne plante : l'objectif est tenu.
+- Le rendu par bandes (ADR 0034) ne coûte rien de visible au défilement continu (P90 de 4,7 à
+  5,0-5,2 ms, dans le bruit). Le seuil de l'ADR 0034 (agrandir `BAND_PIXELS` si le P90 du
+  défilement régresse de plus de 10 %) n'est pas atteint. Le mode page par page varie de 7,8 à
+  9,0 ms d'une série à l'autre.
+- L'ouverture du PDF de 600 pages reste autour de 800 ms (783 à 808 ms), légèrement mieux qu'en M4.
+- La table des matières est le scénario le plus instable : 60 images seulement, P90 de 12,6 puis
+  15,6 ms, P99 de 43,8 puis 32,6 ms. Le P90 frôle les 16 ms. **À surveiller** : une trace
+  Perfetto de `OutlineBenchmark` dira si le coût est la composition du tiroir ou le premier rendu
+  de la page cible.
+- **Démarrage à froid** : 415 à 433 ms selon la série, sans régression depuis M4 mais toujours
+  au-dessus des 400 ms visés. **Le profil n'a plus d'effet mesurable** : dans la seconde série,
+  avec et sans profil donnent la même médiane (433 contre 431 ms), alors que M4 montrait 12 %
+  d'écart. Hypothèses non vérifiées : le profil n'est pas installé par ProfileInstaller sous
+  HyperOS dans ce mode de compilation, ou le démarrage est désormais dominé par du travail que le
+  profil ne couvre pas (Hilt, Room, première composition). C'est la tâche ouverte de M4 :
+  prendre une trace Perfetto du démarrage à froid avant de toucher au code.
