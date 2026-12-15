@@ -10,6 +10,15 @@ changement y est signalé.
 ## [Non publié]
 
 ### Ajouté
+- **Signature et publication** (jalon de publication v1.0, ADR 0035) : la build release se signe
+  avec les variables d'environnement `LUTRIN_KEYSTORE_FILE`, `LUTRIN_KEYSTORE_PASSWORD`,
+  `LUTRIN_KEY_ALIAS` et `LUTRIN_KEY_PASSWORD` ou un fichier `keystore.properties` ignoré par git ;
+  sans eux, elle reste non signée, et avec une partie seulement elle échoue en nommant les
+  réglages manquants. Nouveau workflow **Release** (tag `v*` ou lancement manuel) : APK par ABI
+  signés avec la clé d'application, bundle signé avec la clé d'importation, contrôles des sorties
+  (`scripts/prepare-release-artifacts.sh`), sommes SHA-256, **release GitHub en brouillon** ; le
+  bundle pour Google Play reste un artefact du workflow. Guide du mainteneur :
+  [`docs/publication.md`](docs/publication.md).
 - **Documents protégés masqués dans les applications récentes** (F10, audit S4, ADR 0017
   amendé) : nouveau réglage de « Données et confidentialité », « Masquer les documents protégés
   dans les applications récentes », **activé par défaut**. Tant qu'un document ouvert avec son mot
@@ -398,6 +407,12 @@ changement y est signalé.
 - Métadonnées F-Droid initiales (`fastlane/metadata/android/fr-FR`, `en-US`).
 
 ### Modifié
+- **Version 1.0.0 et nouveaux `versionCode`** (ADR 0035) : calculés depuis `versionName`
+  (`(MAJEUR × 10 000 + MINEUR × 100 + CORRECTIF) × 10`), plus le rang de l'ABI pour les APK
+  (1 armeabi-v7a, 2 arm64-v8a, 3 x86_64) : 100 000 pour le bundle de Google Play, 100 001 à 100 003
+  pour les APK de GitHub. Passer d'un canal à l'autre est possible à chaque version. Les splits par
+  ABI sont coupés pour `bundle…`, qu'AGP ne sait pas produire avec eux ; APK et bundle se
+  construisent dans deux exécutions séparées de Gradle.
 - **Les documents devenus inaccessibles quittent les récents d'eux-mêmes** (F11, ADR 0015 amendé) :
   un document reçu avec un accès temporaire (pièce jointe de messagerie, la plupart des « Ouvrir
   avec ») est toujours ajouté à la liste et s'ouvre tant que le système accorde l'accès ; dès qu'il

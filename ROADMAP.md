@@ -140,7 +140,11 @@ Les durées sont **indicatives**, pour une personne seule assistée d'un agent d
 
 ### 🚀 Jalon de publication v1.0 (≈ 1 semaine)
 - Build release signé et reproductible, métadonnées Fastlane FR/EN, captures d'écran.
-- Soumission à **F-Droid** et **Google Play** (test interne puis production).
+  Lot P1 (signature, `versionCode`, workflow de publication par tag) : ADR 0035,
+  [`docs/publication.md`](docs/publication.md).
+- Soumission à **Google Play** d'abord (test fermé de 12 testeurs pendant 14 jours, puis
+  production) avec les APK signés sur **GitHub Releases** ; **F-Droid** ensuite (décision du
+  2026-12-15).
 - Tag `v1.0.0`, CHANGELOG, annonce.
 
 ### M6 — Outils PDF (≈ 2 à 3 semaines) — vues E5 à E9
