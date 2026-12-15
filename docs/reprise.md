@@ -84,6 +84,7 @@ Historique des PR (les PR de Dependabot, #5, #20 à #23, #34 à #36, #38, #45, s
       **prochaine étape : le jalon de publication** (build release signé et reproductible, Fastlane,
       soumission) ;
    6. ensuite M6 (outils PDF, vues E5 à E9), voir `ROADMAP.md`.
+   - **MuPDF 1.28.7** (2026-12-15, branche `build/mupdf-1.28.7`) : correctifs de sécurité et de robustesse amont, aucune option de compilation changée ; **restent à faire sur appareil** : `:core:pdf:connectedDebugAndroidTest` et `:app:connectedDebugAndroidTest` (la CI les lance sur émulateur), puis un essai de lecture rapide.
    - **Dependabot #37 (Robolectric 4.18)** : casse 274 tests sur 379 ; il faut adapter le projet
      ou ignorer cette version (`ignore` dans `.github/dependabot.yml`). Ne pas fusionner en l'état.
    - **Test instable en CI** : `NoSuchMethodException ReaderViewModel.<init>()` (Hilt) dans les
