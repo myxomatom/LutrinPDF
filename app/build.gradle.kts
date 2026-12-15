@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import lutrin.convention.release.ABI_VERSION_CODE_RANKS
 import lutrin.convention.release.abiSplitsEnabled
 import lutrin.convention.release.apkVersionCode
 import lutrin.convention.release.bundleVersionCode
@@ -24,9 +23,6 @@ val appVersionName = "1.0.0"
 /** Per-ABI APKs, or, when a bundle is requested, one bundle for Play (see abiSplitsEnabled). */
 val perAbiApks = abiSplitsEnabled(gradle.startParameter.taskNames)
 
-/** The ABIs MuPDF is compiled for: the only ones published. */
-val publishedAbis = ABI_VERSION_CODE_RANKS.keys.toList()
-
 android {
     namespace = "io.github.myxomatom.lutrin"
 
@@ -36,8 +32,10 @@ android {
         versionName = appVersionName
         // Without splits, dependencies would bring native libraries for other ABIs (x86) into the
         // bundle, and Play would serve them to devices that have no MuPDF library. With splits on,
-        // AGP refuses abiFilters: the splits below select the same ABIs.
-        if (!perAbiApks) ndk { abiFilters += publishedAbis }
+        // AGP refuses abiFilters: the splits below select the same ABIs. The ABIs are written out
+        // (not shared in a list) because Lint only reads literal values (ChromeOsAbiSupport);
+        // apkVersionCode fails on an ABI that has no rank.
+        if (!perAbiApks) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     // One APK per ABI, each under the 15 MB budget of SPEC.md §3 (the MuPDF native library
@@ -47,7 +45,7 @@ android {
         abi {
             isEnable = perAbiApks
             reset()
-            include(*publishedAbis.toTypedArray())
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = false
         }
     }
