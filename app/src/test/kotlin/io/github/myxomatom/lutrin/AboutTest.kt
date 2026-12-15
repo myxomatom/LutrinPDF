@@ -100,7 +100,7 @@ class AboutTest {
         val byName = realComponents().associateBy { it.name }
 
         assertThat(byName.getValue("MuPDF").licenses.map { it.name }).containsExactly("AGPL-3.0-or-later")
-        assertThat(byName.getValue("MuPDF").version).isEqualTo("1.28.6")
+        assertThat(byName.getValue("MuPDF").version).isEqualTo("1.28.7")
         assertThat(byName.getValue("Fraunces").licenses.map { it.name }).containsExactly("OFL-1.1")
         val urw = byName.getValue("URW++ Base 35 fonts (the 14 standard PDF fonts)")
         assertThat(urw.licenses.single().text).contains("(URW)++ Design & Development")

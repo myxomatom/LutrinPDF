@@ -19,7 +19,7 @@ Versions comparées au catalogue `gradle/libs.versions.toml` le 2026-11-26.
 
 | Dépendance | Version | Licence (SPDX) | Module(s) | Justification |
 |------------|---------|----------------|-----------|---------------|
-| MuPDF (Artifex) | 1.28.6 (`da5f5eb89`) | AGPL-3.0-or-later | `third-party:mupdf` → `core:pdf` | Moteur de rendu et d'écriture PDF (ADR 0001, 0007) |
+| MuPDF (Artifex) | 1.28.7 (`7f219ad86`) | AGPL-3.0-or-later | `third-party:mupdf` → `core:pdf` | Moteur de rendu et d'écriture PDF (ADR 0001, 0007) |
 | Kotlin stdlib, kotlinx-coroutines | 2.4.21 / 1.11.0 | Apache-2.0 | tous (`kotlinx-coroutines-android` dans `core:pdf`) | Langage, asynchronisme |
 | AndroidX Core KTX | 1.19.1 | Apache-2.0 | `app`, `core:data`, `feature:reader` | Extensions Kotlin d'Android |
 | AndroidX Activity Compose | 1.13.0 | Apache-2.0 | `app` | Activité hôte de Compose |

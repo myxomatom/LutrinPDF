@@ -32,7 +32,7 @@ private fun Document.resolvedDestinationOrNull(uri: String): PdfDestination? = t
  * Whether only one coordinate of this destination is set: `/FitH`, `/FitV` and their `B`
  * variants, or `/XYZ` with a `null` coordinate. MuPDF computes that coordinate by turning the
  * point (0, y) or (x, 0) with the page; on a page turned by a quarter, the value lands on the
- * other axis and is lost (MuPDF 1.28.6, `populate_destination`), so it cannot be trusted there.
+ * other axis and is lost (MuPDF 1.28.6 and 1.28.7, `populate_destination`), so it cannot be trusted there.
  */
 private fun LinkDestination.isSingleAxis(): Boolean = when (type) {
     LinkDestination.LINK_DEST_FIT_H, LinkDestination.LINK_DEST_FIT_BH,
@@ -86,7 +86,7 @@ private val VIEW_RECT = Regex("""[#&]viewrect=([^,&]+),([^,&]+),([^,&]+),([^,&]+
 
 /**
  * Size of the `/FitR` area written in a link [uri] (`#page=2&viewrect=x,y,w,h`), or `null`.
- * The size cannot be read from [LinkDestination]: in MuPDF 1.28.6 its Java constructor assigns
+ * The size cannot be read from [LinkDestination]: in MuPDF 1.28.6 and 1.28.7 its Java constructor assigns
  * `width` and `height` to themselves, so both are always 0. A named destination
  * (`#nameddest=…`) does not spell the area, so its size stays unknown.
  */

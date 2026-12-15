@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MUPDF = ROOT / "third-party" / "mupdf" / "libmupdf"
 THIRD = MUPDF / "thirdparty"
 OUT = ROOT / "app" / "aboutlibraries"
-MUPDF_VERSION = "1.28.6"
+MUPDF_VERSION = "1.28.7"
 ARTIFEX = {"name": "Artifex Software, Inc.", "organisationUrl": "https://artifex.com"}
 
 BSD_3_CLAUSE = (

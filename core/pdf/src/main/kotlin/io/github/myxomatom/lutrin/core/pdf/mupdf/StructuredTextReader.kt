@@ -58,8 +58,9 @@ internal fun StructuredText.toPageText(): PageText {
  * @param described only the first results get an excerpt: the search drops the others.
  */
 internal fun Page.searchHits(pageIndex: Int, query: String, flags: Int, described: Int): List<SearchHit> {
-    // Page.search, not StructuredText.search: in MuPDF 1.28.6 the JNI of the latter calls
-    // ArrayList.toArray(T[]) without its argument and always fails (NullPointerException).
+    // Page.search, not StructuredText.search: in MuPDF 1.28.6 the JNI of the latter called
+    // ArrayList.toArray(T[]) without its argument and always failed (NullPointerException);
+    // 1.28.7 fixed that, but Page.search is the path tested on device and kept.
     // Page.search extracts the text with the same "dehyphenate" option.
     val matches = search(query, flags).orEmpty()
     if (matches.isEmpty()) return emptyList()
