@@ -14,7 +14,7 @@
 | M2 Lecteur de base | ✅ Terminé : benchmarks mesurés sur appareil le 2026-11-08 (P90 4,0 ms en défilement continu), Baseline Profile committé (ADR 0012) |
 | M3 Fichiers et récents | ✅ Terminé le 2026-11-10 : « Ouvrir avec » et partage entrant (ADR 0014), récents, vignettes et reprise de la dernière page (ADR 0015), retrait et vidage des récents (ADR 0016), mot de passe des documents protégés (ADR 0017) |
 | M4 Navigation, recherche, sélection | ✅ Terminé le 2026-11-21 (ADR 0020 à 0025) : table des matières, aller à la page, liens, recherche, sélection et copie, polices CJK du système |
-| M5 Finitions MVP | 🟡 Tout le code est dans `main` (lots 1 à 5, PR #49 à #56, et la correction A1 de l'audit, PR #52) ; **lot de clôture** `chore/m5-closing` fait sans appareil : audit d'accessibilité de tous les écrans, test des traductions, captures complétées, bilan des critères du MVP. **Reste** : les essais sur téléphone, les benchmarks et le Baseline Profile, listés dans [`verification-appareil-m5.md`](verification-appareil-m5.md), puis la publication |
+| M5 Finitions MVP | ✅ Terminé le 2026-12-15 : code dans `main` (lots 1 à 5, PR #49 à #56, corrections de l'audit PR #52 et #60 à #67), puis séance sur le Xiaomi (tests instrumentés 28/28 et 31/31, toute la liste de [`verification-appareil-m5.md`](verification-appareil-m5.md) à la main, benchmarks et Baseline Profile régénéré, ADR 0012 « Mesures M5 »). **Reste** : la publication |
 | M6 à M8 | ⏳ À faire |
 
 M0 à M4 ont été validés sur un Xiaomi 23013PC75G (Android 15 / HyperOS) : tests instrumentés de
@@ -60,7 +60,7 @@ Historique des PR (les PR de Dependabot, #5, #20 à #23, #34 à #36, #38, #45, s
 
 ## 2. Prochaines tâches, dans l'ordre conseillé
 
-0. **État au 2026-11-27 : M4 terminé, M5 écrit et fusionné, essais sur appareil à faire.** Dans l'ordre :
+0. **État au 2026-12-15 : M5 terminé, essais sur appareil faits ; prochaine étape : le jalon de publication.** Dans l'ordre :
    1. ~~Benchmarks M4~~ faits le 2026-11-21 (ADR 0012, « Mesures M4 ») ; ~~essais de
       [`verification-appareil-m4.md`](verification-appareil-m4.md)~~ faits (53 essais) ;
    2. ~~Corrections de l'audit du 2026-11-26~~ : **A1** (page illisible, ADR 0031) fusionnée par la
@@ -75,9 +75,14 @@ Historique des PR (les PR de Dependabot, #5, #20 à #23, #34 à #36, #38, #45, s
       l'affichage (F27, ADR 0032, PR #56), et E4 « À propos et licences » (ADR 0030, PR #49) ;
    4. **Lot de clôture de M5** (`chore/m5-closing`, sans appareil) : accessibilité, traductions,
       captures, bilan des critères du MVP ;
-   5. **À faire avec le téléphone branché** : les essais, les tests instrumentés et les benchmarks de
-      [`verification-appareil-m5.md`](verification-appareil-m5.md), puis le **jalon de publication**
-      (build release signé et reproductible, Fastlane, soumission) ;
+   5. ~~Essais, tests instrumentés et benchmarks de
+      [`verification-appareil-m5.md`](verification-appareil-m5.md)~~ faits les 2026-12-13 et 15 ;
+      restent, faute d'appareil ou de build : Android 12 ou moins, mise à jour depuis une ancienne
+      build, logcat d'une build release, comparaison mémoire avec `main` d'avant l'ADR 0034. Points de
+      performance à suivre (ADR 0012, « Mesures M5 ») : le Baseline Profile n'a plus d'effet mesurable
+      sur le démarrage à froid (trace Perfetto à faire), la table des matières frôle 16 ms au P90 ;
+      **prochaine étape : le jalon de publication** (build release signé et reproductible, Fastlane,
+      soumission) ;
    6. ensuite M6 (outils PDF, vues E5 à E9), voir `ROADMAP.md`.
    - **Dependabot #37 (Robolectric 4.18)** : casse 274 tests sur 379 ; il faut adapter le projet
      ou ignorer cette version (`ignore` dans `.github/dependabot.yml`). Ne pas fusionner en l'état.
@@ -152,7 +157,9 @@ Essais sur appareil en §2.12 de `verification-appareil-m5.md`.
 **Toute la liste est dans [`verification-appareil-m5.md`](verification-appareil-m5.md)** (écrite le
 2026-11-27 en reprenant les essais des lots 1 à 5, de la page endommagée de la PR #52, de E4, plus
 l'accessibilité et les langues, les tests instrumentés à lancer et les benchmarks à relancer). C'est
-elle qu'il faut cocher, pas ce fichier. Rien de M5 n'a encore été essayé sur appareil.
+elle qu'il faut cocher, pas ce fichier. **Faite les 2026-12-13 et 15** ; sur Android 15,
+`send-trim-memory` refuse `BACKGROUND` et `COMPLETE` au premier plan et garde le niveau atteint
+jusqu'à `am force-stop` (détail en §2.13).
 
 ## 3. Décisions à connaître
 
