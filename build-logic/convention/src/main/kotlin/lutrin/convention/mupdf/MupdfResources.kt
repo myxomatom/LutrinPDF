@@ -5,7 +5,7 @@ package lutrin.convention.mupdf
  * Binary resources that MuPDF's `make generate` turns into C sources with `hexdump.sh`,
  * as paths relative to the MuPDF source tree (patterns in Ant / glob syntax).
  *
- * Mirrors `FONT_BIN` of `libmupdf/Makefile` (MuPDF 1.28.6) with the font flags of Artifex's
+ * Mirrors `FONT_BIN` of `libmupdf/Makefile` (MuPDF 1.28.7) with the font flags of Artifex's
  * `Android.mk` (ADR 0025): `TOFU_NOTO`, `TOFU_CJK` and `TOFU_SIL` leave out the Noto, CJK and
  * SIL fonts; CJK text uses the device's fonts. `HYPH_BIN` (the hyphenation patterns,
  * `hyph-all.zip`) is left out too: Lutrin is compiled with `-DFZ_ENABLE_HYPHEN=0`, which keeps

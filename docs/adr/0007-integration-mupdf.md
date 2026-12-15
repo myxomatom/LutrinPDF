@@ -12,8 +12,8 @@ uniquement d'un émulateur, alors que la couverture Kover ne compte que les test
 
 ## Décisions
 
-1. **Sous-module Git** `third-party/mupdf/libmupdf`, épinglé sur le tag **1.28.6**
-   (`da5f5eb89`). Ses propres sous-modules ne sont récupérés que pour les 11 bibliothèques
+1. **Sous-module Git** `third-party/mupdf/libmupdf`, épinglé sur le tag **1.28.7**
+   (`7f219ad86`). Ses propres sous-modules ne sont récupérés que pour les 11 bibliothèques
    que la compilation Android utilise (`scripts/init-mupdf.sh`) : OCR (Tesseract, Leptonica),
    codes-barres, curl et freeglut ne sont ni récupérés ni compilés.
 2. **Module Gradle `:third-party:mupdf`** : bibliothèque Android qui compile les liaisons Java

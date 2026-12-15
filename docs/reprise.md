@@ -39,7 +39,7 @@ Ce qui est dans `main` :
 - **E3 Paramètres** (`feature/settings`) : « Apparence » (couleurs dynamiques), « Lecture »
   (aperçu de la page, « Ignorer les restrictions du document »), « Données et confidentialité »
   (« Vider les récents »).
-- Moteur MuPDF 1.28.6 compilé depuis les sources ; texte CJK non incorporé dessiné avec les
+- Moteur MuPDF 1.28.7 compilé depuis les sources ; texte CJK non incorporé dessiné avec les
   polices du système (ADR 0025). Module `:benchmark` (ADR 0012) : l'activité réservée
   `BenchmarkReaderActivity` (`app/src/benchmark/`) n'existe que dans les builds de mesure, `check`
   vérifie qu'elle n'est pas dans le build release.
@@ -440,11 +440,11 @@ jusqu'à `am force-stop` (détail en §2.13).
     Windows) ;
   - le marcheur de `StructuredText` (et `getBlocks()`) crée un `Font` Java par caractère et un
     `Image` par bloc : `GlyphCollector` les détruit aussitôt, sur le thread du document ;
-  - `StructuredText.search` de MuPDF 1.28.6 échoue toujours (`NullPointerException` dans
-    `ArrayList.toArray` : son JNI appelle `toArray(T[])` sans argument) : utiliser
-    `Page.search`, qui extrait le texte avec la même option `dehyphenate` ; à revoir à chaque
-    mise à jour de MuPDF ;
-  - le constructeur Java de `LinkDestination` (MuPDF 1.28.6) affecte `width` et `height` à
+  - `StructuredText.search` de MuPDF 1.28.6 échouait (`NullPointerException` dans
+    `ArrayList.toArray` : son JNI appelait `toArray(T[])` sans argument) ; **corrigé en 1.28.7**,
+    mais le lecteur garde `Page.search` (qui extrait le texte avec la même option `dehyphenate`,
+    essayé sur appareil) ; à revoir à chaque mise à jour de MuPDF ;
+  - le constructeur Java de `LinkDestination` (MuPDF 1.28.6 et 1.28.7) affecte `width` et `height` à
     eux-mêmes : ils valent toujours 0 ; la taille d'un `FitR` est lue dans l'URI (`viewrect=`) ;
   - sur une page `/Rotate 90`, MuPDF perd la coordonnée de `/FitH`, `/FitV` et d'un `/XYZ`
     incomplet (`populate_destination` tourne (0, y) et ne garde que l'axe d'origine) ;
