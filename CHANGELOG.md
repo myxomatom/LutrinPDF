@@ -405,6 +405,16 @@ changement y est signalé.
 - Textes des licences GPL v3 et AGPL v3 (`LICENSES/`).
 - Modèles d'issues et de pull request GitHub, `.editorconfig`, `.gitattributes`.
 - Métadonnées F-Droid initiales (`fastlane/metadata/android/fr-FR`, `en-US`).
+- **Suivi des versions de MuPDF** (point ouvert 14) : le workflow planifié
+  `.github/workflows/mupdf-version-watch.yml` (chaque lundi, et à la demande) compare le tag
+  épinglé (`gradle/libs.versions.toml`) au dernier tag `X.Y.Z` d'Artifex (les `rc` sont ignorés ;
+  `1.28.10` passe après `1.28.9`) et tient à jour **une seule** issue « MuPDF update available » tant
+  que l'épingle est en retard, avec le lien vers les notes de version, la vérification de la licence
+  (AGPL), les étapes de mise à jour du sous-module et de `verifyMupdfVersion` et les tests
+  instrumentés de `core:pdf` à relancer ; elle la ferme une fois l'épingle à jour. La logique est
+  dans `scripts/mupdf-version-watch.sh`, testée par `scripts/test-mupdf-version-watch.sh` (30 cas,
+  lancés par la CI). Permissions du workflow : `contents: read` et `issues: write`. Aucune
+  permission ni dépendance de l'application.
 
 ### Modifié
 - **Version 1.0.0 et nouveaux `versionCode`** (ADR 0035) : calculés depuis `versionName`

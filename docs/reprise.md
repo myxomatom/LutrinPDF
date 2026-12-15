@@ -219,8 +219,10 @@ jusqu'à `am force-stop` (détail en §2.13).
   - **ADR 0011** : mode page par page (préférence globale, choisie dans V6), pas de changement
     de page tant que la page est zoomée, pages toujours de gauche à droite.
 - Fermeture d'un document : un échec natif est intercepté et signalé, jamais relancé (point 15).
-- MuPDF reste épinglé sur un tag publié ; Dependabot ne le suit pas (point ouvert 14).
-- Points encore ouverts : 1, 2, 3, 6, 11, 13, 14, 16, 17 et 18 (`docs/open-questions.md`).
+- MuPDF reste épinglé sur un tag publié ; Dependabot ne le suit pas : le workflow
+  `mupdf-version-watch.yml` (hebdomadaire) ouvre une issue quand un tag plus récent paraît (ex-point
+  ouvert 14, voir `CONTRIBUTING.md`).
+- Points encore ouverts : 1, 2, 3, 6, 11, 13, 16, 17 et 18 (`docs/open-questions.md`).
 
 ## 4. Pièges déjà rencontrés
 
@@ -271,7 +273,9 @@ jusqu'à `am force-stop` (détail en §2.13).
     (https://www.githubstatus.com).
 - **Dependabot sur le sous-module MuPDF** : il propose la pointe de la branche de développement,
   refusée par `verifyMupdfVersion`. Fermer ces PR sans les merger (suivi retiré de
-  `.github/dependabot.yml`).
+  `.github/dependabot.yml`). Les nouvelles versions sont signalées par l'issue « MuPDF update
+  available » du workflow `mupdf-version-watch.yml` (un workflow planifié est désactivé par GitHub
+  après 60 jours sans activité dans le dépôt : le relancer à la main si l'issue n'apparaît plus).
 - **Tests Compose sous Robolectric** :
   - `waitForIdle()` n'avance pas l'horloge à travers un `delay()` (rendu de détail après
     150 ms) : utiliser `composeRule.mainClock.advanceTimeBy(…)` puis `waitForIdle()` ;
