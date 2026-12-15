@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Watches the MuPDF releases (open question 14). Dependabot only follows the tip of a
+# submodule's branch, never its release tags, and verifyMupdfVersion rejects anything that is
+# not a tag (ADR 0007). Once a week this workflow compares the pinned version
+# (gradle/libs.versions.toml) with the latest MAJOR.MINOR.PATCH tag of the upstream repository
+# (.gitmodules), and keeps one open issue while the pin is behind. It changes no code and
+# opens no pull request: updating MuPDF is a reviewed task (license, tests, ADR 0007).
+# The version logic is in scripts/mupdf-version-watch.sh, tested by its sibling test script.
+name: MuPDF version watch
+
+on:
+  schedule:
+    # Mondays, 06:17 UTC (off the hour, when GitHub's scheduler is busiest).
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: mupdf-version-watch
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: MuPDF update available
+
+jobs:
+  watch:
+    name: Compare the pinned MuPDF tag with upstream
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # No submodule is checked out: only the pinned version and the submodule URL are read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Test the version logic
+        run: ./scripts/test-mupdf-version-watch.sh
+
+      - name: Compare the pinned tag with the latest upstream release
+        id: compare
+        # Not piped to tee: the default shell has no pipefail, a failure must stop the job.
+        run: |
+          ./scripts/mupdf-version-watch.sh check > "$RUNNER_TEMP/compare.txt"
+          cat "$RUNNER_TEMP/compare.txt" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Find the open issue, if any
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,title --jq ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -n 1)
+          echo "number=$number" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue while the pin is behind
+        if: steps.compare.outputs.outdated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.compare.outputs.pinned }}
+          LATEST: ${{ steps.compare.outputs.latest }}
+          EXISTING: ${{ steps.existing.outputs.number }}
+        run: |
+          ./scripts/mupdf-version-watch.sh issue-body "$PINNED" "$LATEST" > "$RUNNER_TEMP/body.md"
+          if [ -z "$EXISTING" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
+              --body-file "$RUNNER_TEMP/body.md"
+          else
+            # The same issue is kept up to date, never one per week. A new release gets a
+            # comment, because an edited description notifies nobody.
+            if ! gh issue view "$EXISTING" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
+              | grep -Fq "MuPDF ${LATEST} est publié"; then
+              gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" \
+                --body "MuPDF ${LATEST} est maintenant publié (épinglé : ${PINNED}). Description mise à jour."
+            fi
+            gh issue edit "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      - name: Close the issue once the pin is up to date
+        if: steps.compare.outputs.outdated == 'false' && steps.existing.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.compare.outputs.pinned }}
+          EXISTING: ${{ steps.existing.outputs.number }}
+        run: |
+          gh issue close "$EXISTING" --repo "$GITHUB_REPOSITORY" --reason completed \
+            --comment "MuPDF est épinglé sur ${PINNED}, le dernier tag publié : rien à faire."

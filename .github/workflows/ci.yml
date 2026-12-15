@@ -31,6 +31,10 @@ jobs:
       - name: Fetch MuPDF and the third-party libraries it builds with
         run: ./scripts/init-mupdf.sh
 
+      # Version logic of the weekly MuPDF release watch (mupdf-version-watch.yml).
+      - name: Test the MuPDF version watch script
+        run: ./scripts/test-mupdf-version-watch.sh
+
       - name: Install build dependencies of the desktop MuPDF library (JVM tests)
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfreetype-dev libssl-dev zlib1g-dev pkg-config
 
