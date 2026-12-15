@@ -22,4 +22,5 @@ updates:
       interval: weekly
 # The MuPDF submodule (third-party/mupdf/libmupdf) is deliberately not tracked: Dependabot
 # proposes the tip of MuPDF's default branch, not a release tag, which verifyMupdfVersion
-# rejects (ADR 0007: MuPDF stays pinned on a tag). Watch MuPDF releases by hand instead.
+# rejects (ADR 0007: MuPDF stays pinned on a tag). The weekly workflow mupdf-version-watch.yml
+# opens an issue when a newer release tag is published instead.

@@ -45,6 +45,27 @@ MuPDF est un sous-module Git (`third-party/mupdf/libmupdf`, ADR 0007) : après l
 lancez `./scripts/init-mupdf.sh`. Ne modifiez jamais ses sources ; une mise à jour se fait en
 changeant le commit épinglé (tag officiel d'Artifex).
 
+### Mettre à jour MuPDF
+
+Dependabot ne suit pas ce sous-module (il proposerait la pointe de la branche, pas un tag). Le
+workflow `.github/workflows/mupdf-version-watch.yml` compare chaque lundi le tag épinglé au dernier
+tag `X.Y.Z` d'Artifex (les `rc` sont ignorés) et tient à jour l'issue « MuPDF update available »
+tant qu'il est en retard ; il la ferme une fois l'épingle à jour. Pour mettre à jour :
+
+1. lire les notes de version et revérifier les licences (MuPDF est sous AGPL v3, ainsi que jbig2dec
+   et extract) ; `docs/dependencies.md` ;
+2. `git -C third-party/mupdf/libmupdf fetch --tags`, puis `checkout` du tag, puis
+   `git add third-party/mupdf/libmupdf` et `./scripts/init-mupdf.sh` ;
+3. relever `mupdf` dans `gradle/libs.versions.toml` : `verifyMupdfVersion` échoue si cette valeur
+   et `FZ_VERSION` du sous-module diffèrent ;
+4. si `thirdparty` a changé : `python scripts/generate-licenses-config.py` (écran E4) ;
+5. `./gradlew check`, puis les tests instrumentés de `core:pdf`
+   (`./gradlew :core:pdf:connectedDebugAndroidTest`) et `:app:connectedDebugAndroidTest` ;
+6. `CHANGELOG.md`, et un ADR si la compilation change (ADR 0007).
+
+La logique de comparaison des versions est dans `scripts/mupdf-version-watch.sh`, testée par
+`./scripts/test-mupdf-version-watch.sh` (lancé par la CI).
+
 Le jeu de fichiers de test est généré par `core/testing/scripts/generate_test_files.py`
 (voir `core/testing/README.md`).
 

@@ -73,4 +73,6 @@ uniquement d'un émulateur, alors que la couverture Kover ne compte que les test
   les autres sous licences permissives (`docs/dependencies.md`). FreeType est utilisé sous
   sa licence GPLv2-ou-ultérieure.
 - **Mise à jour de MuPDF** : changer le commit du sous-module (tag officiel), relancer
-  `scripts/init-mupdf.sh`, la CI complète, et mettre à jour `docs/dependencies.md`.
+  `scripts/init-mupdf.sh`, la CI complète, et mettre à jour `docs/dependencies.md`. Dependabot ne
+  suit pas le sous-module ; le workflow `mupdf-version-watch.yml` signale par une issue les tags
+  plus récents (procédure : `CONTRIBUTING.md`).
