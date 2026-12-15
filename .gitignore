@@ -24,9 +24,11 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files
+# Keystore files and private keys (ADR 0035: never in the repository)
 *.jks
 *.keystore
+*.p12
+*.pk8
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
