@@ -68,7 +68,7 @@ detektKotlin = "2.0.21"
 ktlintGradle = "14.2.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
-dokka = "2.3.0"
+dokka = "2.3.1"
 licensee = "1.14.1"
 # Generates the list of third-party licenses shown in « À propos » (ADR 0003, ADR 0030).
 aboutLibraries = "15.3.0"
