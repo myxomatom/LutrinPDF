@@ -423,6 +423,17 @@ changement y est signalé.
   pour les APK de GitHub. Passer d'un canal à l'autre est possible à chaque version. Les splits par
   ABI sont coupés pour `bundle…`, qu'AGP ne sait pas produire avec eux ; APK et bundle se
   construisent dans deux exécutions séparées de Gradle.
+- **MuPDF 1.28.7** (version corrective d'Artifex, remplace 1.28.6 ; sous-module et `libs.versions.toml`
+  alignés, `verifyMupdfVersion` vert). Licence inchangée (AGPL v3), sous-modules tiers inchangés
+  (donc pas de nouvelle dépendance ni de nouvelle licence), aucun changement de la liste des
+  sources compilées ni des options natives. Correctifs amont qui concernent l'application :
+  boucle de récursion infinie et débordement de tableau de pages au chargement linéarisé
+  (bogues 709754, 709702, 709789), lectures hors limites (709822, 709805), double libération
+  (709768), espace colorimétrique LAB (709812), traits en pointillés sous écrêtage (709814),
+  transparence PNG des types de couleur 4 et 6 (710039), texte masqué (`ActualText`) jamais
+  retiré d'une page caviardée (709973), résultats de recherche (709693), et l'appel
+  `StructuredText.search` du binding Java, qui ne plante plus (le lecteur garde `Page.search`,
+  essayé sur appareil).
 - **Les documents devenus inaccessibles quittent les récents d'eux-mêmes** (F11, ADR 0015 amendé) :
   un document reçu avec un accès temporaire (pièce jointe de messagerie, la plupart des « Ouvrir
   avec ») est toujours ajouté à la liste et s'ouvre tant que le système accorde l'accès ; dès qu'il

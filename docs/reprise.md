@@ -39,7 +39,7 @@ Ce qui est dans `main` :
 - **E3 Paramètres** (`feature/settings`) : « Apparence » (couleurs dynamiques), « Lecture »
   (aperçu de la page, « Ignorer les restrictions du document »), « Données et confidentialité »
   (« Vider les récents »).
-- Moteur MuPDF 1.28.6 compilé depuis les sources ; texte CJK non incorporé dessiné avec les
+- Moteur MuPDF 1.28.7 compilé depuis les sources ; texte CJK non incorporé dessiné avec les
   polices du système (ADR 0025). Module `:benchmark` (ADR 0012) : l'activité réservée
   `BenchmarkReaderActivity` (`app/src/benchmark/`) n'existe que dans les builds de mesure, `check`
   vérifie qu'elle n'est pas dans le build release.
@@ -89,9 +89,10 @@ Historique des PR (les PR de Dependabot, #5, #20 à #23, #34 à #36, #38, #45, s
       (tag `v*`, release GitHub en brouillon, bundle en artefact), guide
       [`publication.md`](publication.md). **Au mainteneur** : créer les clés et les secrets
       GitHub (`publication.md` §2 à §5), Play App Signing par PEPK. Lots suivants : fiche Play et
-      métadonnées Fastlane, captures, test fermé (12 testeurs × 14 jours), points ouverts 11, 13,
-      14 et 17 ;
+      métadonnées Fastlane, captures, test fermé (12 testeurs × 14 jours), points ouverts 11 et 17
+      (14 fait par la PR #76, 13 reporté avec F-Droid) ;
    7. ensuite M6 (outils PDF, vues E5 à E9), voir `ROADMAP.md`.
+   - **MuPDF 1.28.7** (2026-12-15, branche `build/mupdf-1.28.7`) : correctifs de sécurité et de robustesse amont, aucune option de compilation changée ; **restent à faire sur appareil** : `:core:pdf:connectedDebugAndroidTest` et `:app:connectedDebugAndroidTest` (la CI les lance sur émulateur), puis un essai de lecture rapide.
    - **Dependabot #37 (Robolectric 4.18)** : casse 274 tests sur 379 ; il faut adapter le projet
      ou ignorer cette version (`ignore` dans `.github/dependabot.yml`). Ne pas fusionner en l'état.
    - **Test instable en CI** : `NoSuchMethodException ReaderViewModel.<init>()` (Hilt) dans les
@@ -453,11 +454,11 @@ jusqu'à `am force-stop` (détail en §2.13).
     Windows) ;
   - le marcheur de `StructuredText` (et `getBlocks()`) crée un `Font` Java par caractère et un
     `Image` par bloc : `GlyphCollector` les détruit aussitôt, sur le thread du document ;
-  - `StructuredText.search` de MuPDF 1.28.6 échoue toujours (`NullPointerException` dans
-    `ArrayList.toArray` : son JNI appelle `toArray(T[])` sans argument) : utiliser
-    `Page.search`, qui extrait le texte avec la même option `dehyphenate` ; à revoir à chaque
-    mise à jour de MuPDF ;
-  - le constructeur Java de `LinkDestination` (MuPDF 1.28.6) affecte `width` et `height` à
+  - `StructuredText.search` de MuPDF 1.28.6 échouait (`NullPointerException` dans
+    `ArrayList.toArray` : son JNI appelait `toArray(T[])` sans argument) ; **corrigé en 1.28.7**,
+    mais le lecteur garde `Page.search` (qui extrait le texte avec la même option `dehyphenate`,
+    essayé sur appareil) ; à revoir à chaque mise à jour de MuPDF ;
+  - le constructeur Java de `LinkDestination` (MuPDF 1.28.6 et 1.28.7) affecte `width` et `height` à
     eux-mêmes : ils valent toujours 0 ; la taille d'un `FitR` est lue dans l'URI (`viewrect=`) ;
   - sur une page `/Rotate 90`, MuPDF perd la coordonnée de `/FitH`, `/FitV` et d'un `/XYZ`
     incomplet (`populate_destination` tourne (0, y) et ne garde que l'axe d'origine) ;

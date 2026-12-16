@@ -1,5 +1,5 @@
 {
-  "artifactVersion": "1.28.6",
+  "artifactVersion": "1.28.7",
   "description": "PDF rendering and writing engine, compiled from source into the app.",
   "developers": [
     {
