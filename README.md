@@ -95,7 +95,8 @@ de freetype2, OpenSSL et zlib (`sudo apt install libfreetype-dev libssl-dev zlib
 ./scripts/init-mupdf.sh                # une fois : récupère MuPDF (sous-module épinglé)
 ./gradlew assembleDebug                # APK de debug (app/build/outputs/apk/debug/)
 ./gradlew check                        # tout ce que vérifie la CI, voir ci-dessous
-./gradlew assembleRelease              # APK de release (non signé)
+./gradlew assembleRelease              # APK de release par ABI (non signés sans clé, voir docs/publication.md)
+./gradlew :app:bundleRelease           # bundle pour Google Play (à lancer seul, sans assemble)
 ./gradlew :dokkaGenerate               # documentation (build/dokka/html/)
 ./gradlew ciGroupDebugAndroidTest      # tests instrumentés sur émulateurs API 26 et 37 (KVM requis)
 ./gradlew recordRoborazziDebug         # réenregistrer les captures de référence

@@ -19,7 +19,7 @@
 | M3 Fichiers et récents | ✅ Terminé (validé le 2026-11-10 sur un Xiaomi 23013PC75G, Android 15 / HyperOS) | Tests instrumentés de `core:pdf` (9, dont les PDF chiffrés) et de `app` (6) verts sur l'appareil ; essais manuels du mainteneur réussis, dont un vrai PDF chiffré. F01 « Ouvrir avec » et partage entrant faits (ADR 0014) ; permissions persistantes, récents avec vignettes (Room) et reprise de la dernière page faits (ADR 0015), testés sous Robolectric. « Retirer des récents » (menu de ligne avec annulation, V8) et « Vider les récents » (E3) faits (ADR 0016). Dialogue de mot de passe (V4) fait, documents protégés dans les récents avec cadenas (schéma Room 2, ADR 0017). La migration Room 1→2 d'une base existante a été essayée et validée sur appareil (liste de M4). Reportés : copie dans `cacheDir` des URI non seekables (point ouvert 11, avant la publication v1.0) ; décalage dans la page de F12 et empreinte des documents (point ouvert 16). Le zoom de F12 est abandonné (décision du 2026-11-25, PR #48 : seule la page est mémorisée) |
 | M4 Navigation, recherche, sélection | ✅ Terminé (validé le 2026-11-21 sur un Xiaomi 23013PC75G, Android 15 / HyperOS) | Lots 1 à 6 faits (API texte et destinations, ADR 0020 ; aller à la page, V3 ; table des matières, V2, ADR 0021 ; liens, V7, ADR 0022 ; recherche, V1, ADR 0023 ; sélection et copie, F08, ADR 0024 amendé par la PR #39, avec le réglage « Ignorer l'interdiction de copie » ; polices CJK du système, ADR 0025). Tests instrumentés de `core:pdf` (21) et de `app` (12) verts sur appareil le 2026-11-21 (Xiaomi 23013PC75G, Android 15). Benchmarks M4 et Baseline Profile régénéré le 2026-11-21 (PR #41, ADR 0012 « Mesures M4 ») ; liste [`docs/verification-appareil-m4.md`](docs/verification-appareil-m4.md) entièrement validée par le mainteneur. Points à suivre : démarrage à froid +20 % depuis M2, P99 de 27 ms à l'ouverture de la table des matières |
 | M5 Finitions MVP | ✅ Terminé le 2026-12-15 (essais sur appareil faits) | Lot 1 **impression** (F15, ADR 0026) : fusionné dans `main` (PR #50), essayé sur appareil le 2026-12-15 ; bouton « Imprimer » de la barre flottante à la place de « pleine largeur », fichier d'origine ou images des pages d'un document protégé, `canPrint` et réglage « Ignorer les restrictions du document ». **L'ajustement à la largeur (F04) est temporairement sans bouton depuis l'ADR 0026** (le double toucher et le pincement restent) ; il reviendra dans la feuille « Affichage » au lot 4. **L'audit du 2026-11-26 ajoute des corrections à faire avant les lots suivants** (A1, plantage sur une page illisible, corrigé par la PR #52), décrites dans [`docs/audits/2026-11-26-plan-de-correction.md`](docs/audits/2026-11-26-plan-de-correction.md) (constats : [`audit-complet`](docs/audits/2026-11-26-audit-complet.md)). E4 « À propos et licences » fusionnée (ADR 0030, PR #49), motifs de césure retirés. Lot 2 **partage et propriétés** (F15, F16, V5, ADR 0027) : fusionné (PR #53), essayé sur appareil le 2026-12-15 ; menu « Plus d'options » du lecteur (« Affichage », « Partager », « Propriétés »), partage du fichier tel quel sans copie ni fournisseur, feuille « Propriétés » avec « Partager » et « Imprimer ». Lot 3 **thèmes et couleurs du document** (F13, ADR 0028) : fusionné (PR #54), essayé sur appareil le 2026-12-15 ; thème Clair / Sombre / Système dans E3, couleurs Normal / Nuit / Sépia dans V6 (Normal par défaut, même en thème sombre), « Suivre le thème sombre » facultatif, `RenderOptions` jusqu'au moteur. Lot 4 **options de lecture et langue** (F04, F14, F17, F19, ADR 0029) : fusionné (PR #55), essayé sur appareil le 2026-12-15 ; V6 « Ajustement » (largeur ou page entière, qui revient après l'ADR 0026), « Plein écran », « Verrouiller l'orientation » ; E3 « Garder l'écran allumé » et « Langue de l'application » (langue par application du système, Android 13 et plus) ; boutons segmentés en boutons radio en grande police. Lot 5 **rotation de l'affichage** (F27, ADR 0032) : fusionné (PR #56), essayé sur appareil le 2026-12-15 ; icône « Tourner » dans la barre du haut du lecteur (repli dans ⋮ quand la place manque), +90° par toucher, rotation par document (schéma Room 3), `RenderOptions.rotation` jusqu'à la matrice de MuPDF, conversion écran ↔ document dans `PageFrames` ; impression, partage et vignettes droits. **Lot de clôture** (sans appareil, `chore/m5-closing`) : audit d'accessibilité (F18) de tous les écrans en JVM et en instrumenté, contraste AA des thèmes, test des traductions FR/EN et corrections de typographie (F19), captures Roborazzi complétées (E1 à E4, V1 à V8 : clair, sombre, 200 %, français), assertions explicites des tests instrumentés (audit T1, T2) ; bilan des critères du MVP dans [`docs/verification-appareil-m5.md`](docs/verification-appareil-m5.md). **Essais sur appareil faits** les 2026-12-13 et 15 (tests instrumentés, liste complète, benchmarks et Baseline Profile régénéré, ADR 0012 « Mesures M5 »). **Reste** : « build release signé et reproductible », reporté au jalon de publication. |
-| M6 à M8 | ⏳ À faire | — |
+| M6 à M9 | ⏳ À faire | M9 (autres formats : CBZ et XPS, puis EPUB) ajouté le 2026-12-20, après la v1.0 |
 
 ### Vues
 
@@ -140,7 +140,11 @@ Les durées sont **indicatives**, pour une personne seule assistée d'un agent d
 
 ### 🚀 Jalon de publication v1.0 (≈ 1 semaine)
 - Build release signé et reproductible, métadonnées Fastlane FR/EN, captures d'écran.
-- Soumission à **F-Droid** et **Google Play** (test interne puis production).
+  Lot P1 (signature, `versionCode`, workflow de publication par tag) : ADR 0035,
+  [`docs/publication.md`](docs/publication.md).
+- Soumission à **Google Play** d'abord (test fermé de 12 testeurs pendant 14 jours, puis
+  production) avec les APK signés sur **GitHub Releases** ; **F-Droid** ensuite (décision du
+  2026-12-15).
 - Tag `v1.0.0`, CHANGELOG, annonce.
 
 ### M6 — Outils PDF (≈ 2 à 3 semaines) — vues E5 à E9
@@ -167,6 +171,35 @@ Les durées sont **indicatives**, pour une personne seule assistée d'un agent d
 ### M8 — Évolutions v1.x (au fil de l'eau)
 Signets, annotations, formulaires, grille des miniatures, lecture à voix haute avancée, mode tablette (F20 à F26), selon les retours des utilisateurs.
 
+### M9 — Autres formats : CBZ et XPS, puis EPUB (≈ 3 à 4 semaines)
+**Objectif :** ouvrir d'autres formats que le PDF avec le même moteur (`SPEC.md` §1, hors v1 ;
+ADR 0001). Ajouté le 2026-12-20 à la demande du mainteneur, **après la v1.0** ; sa place par
+rapport à M6, M7 et la v1.1 reste à décider. Les formats et le périmètre feront l'objet d'un ADR.
+
+- **Lot 1 — formats à pages fixes (CBZ, XPS).** Ils se lisent comme un PDF : rendre `core:pdf`
+  multi-format derrière `PdfEngine`, types MIME et filtres d'intents (aujourd'hui
+  `application/pdf` seulement), format du document dans les récents, fonctions propres au PDF
+  (impression, partage, propriétés, outils de M6, AppFunctions de M7) désactivées ou adaptées
+  selon le format, fichiers de test et tests instrumentés.
+- **Lot 2 — position stable pour les documents recomposables.** Le nombre de pages d'un EPUB
+  dépend de l'écran, de l'orientation et de la taille du texte : la reprise de lecture, les
+  récents, l'aller à la page, les liens et l'extra `page` des intents ne peuvent plus reposer
+  sur un numéro de page. Position par chapitre et emplacement (API « bookmark » de MuPDF),
+  migration Room. C'est le cœur du jalon.
+- **Lot 3 — ouverture et mise en page de l'EPUB.** Mise en page chapitre par chapitre et hors du
+  fil principal (MuPDF ne connaît le nombre de pages qu'après la mise en page), nouvelle mise en
+  page à la rotation et au changement de taille du texte, annulation. Benchmark d'ouverture d'un
+  gros livre.
+- **Lot 4 — réglages de lecture de l'EPUB** (avec le mode « reflow » F23) : taille du texte,
+  marges, interligne, éventuellement police ; maquette, traductions FR/EN, captures.
+- **Lot 5 — fiches et vérification sur appareil.** Fiches Play / F-Droid, liste de vérification.
+
+Limites connues : EPUB 3 partiellement pris en charge par MuPDF, pas de DRM ; pas de césure
+tant que les motifs sous LPPL sont retirés (point ouvert 19).
+
+**Sortie :** un CBZ, un XPS et un EPUB du jeu de test s'ouvrent, se lisent et reprennent à la
+bonne position après rotation et changement de taille du texte.
+
 ---
 
 ## 3. Vue d'ensemble
@@ -188,6 +221,8 @@ gantt
     M6 Outils PDF          :m6, after p1, 18d
     M7 Assistants IA       :m7, after m6, 14d
     Publication v1.1       :milestone, p2, after m7, 7d
+    section Après la v1.0
+    M9 Autres formats      :m9, after p2, 25d
 ```
 
 Total indicatif : **≈ 11 à 13 semaines pour la v1.0**, **≈ 6 semaines de plus pour la v1.1**.
@@ -203,6 +238,7 @@ Total indicatif : **≈ 11 à 13 semaines pour la v1.0**, **≈ 6 semaines de pl
 | Performances de rendu sur appareils modestes | Moyen | Benchmarks dès M2, rendu en tuiles, cache borné |
 | AppFunctions encore expérimental (API changeante) | Moyen | Faire le repli par intents d'abord ; module isolé et désactivable |
 | Acceptation F-Droid (build reproductible, dépendances) | Moyen | Vérifications en CI dès M0 |
+| Pages variables des documents recomposables (EPUB, M9) : positions mémorisées fausses | Moyen | Position stable par chapitre et emplacement avant d'ouvrir l'EPUB (M9, lot 2) ; CBZ et XPS d'abord |
 | Évolution de l'API ou de la licence de MuPDF | Faible | Version épinglée ; MuPDF isolé derrière `PdfEngine` / `PdfWriter`, PDFium comme plan B |
 
 ---

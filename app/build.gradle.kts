@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import lutrin.convention.release.abiSplitsEnabled
+import lutrin.convention.release.apkVersionCode
+import lutrin.convention.release.bundleVersionCode
+
 plugins {
     alias(libs.plugins.lutrin.android.application)
     alias(libs.plugins.lutrin.android.compose)
@@ -9,23 +13,37 @@ plugins {
     alias(libs.plugins.aboutlibraries.android)
 }
 
-/** Version code of the release; each per-ABI APK derives its own from it (see below). */
-val appVersionCode = 1
+/**
+ * Version of the release (semantic versioning). The version codes derive from it (ADR 0035):
+ * the bundle for Google Play gets MAJOR * 100 000 + MINOR * 1 000 + PATCH * 10, each per-ABI APK
+ * the same plus its ABI rank (see below). Every upload to Play needs a new version name.
+ */
+val appVersionName = "1.0.0"
+
+/** Per-ABI APKs, or, when a bundle is requested, one bundle for Play (see abiSplitsEnabled). */
+val perAbiApks = abiSplitsEnabled(gradle.startParameter.taskNames)
 
 android {
     namespace = "io.github.myxomatom.lutrin"
 
     defaultConfig {
         applicationId = "io.github.myxomatom.lutrin"
-        versionCode = appVersionCode
-        versionName = "0.1.0"
+        versionCode = bundleVersionCode(appVersionName)
+        versionName = appVersionName
+        // Without splits, dependencies would bring native libraries for other ABIs (x86) into the
+        // bundle, and Play would serve them to devices that have no MuPDF library. With splits on,
+        // AGP refuses abiFilters: the splits below select the same ABIs. The ABIs are written out
+        // (not shared in a list) because Lint only reads literal values (ChromeOsAbiSupport);
+        // apkVersionCode fails on an ABI that has no rank.
+        if (!perAbiApks) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     // One APK per ABI, each under the 15 MB budget of SPEC.md §3 (the MuPDF native library
-    // is most of the size). App bundles for Google Play are split by the store itself.
+    // is most of the size). App bundles for Google Play are split by the store itself, and AGP
+    // cannot build a bundle with ABI splits on: they are off when a bundle task is requested.
     splits {
         abi {
-            isEnable = true
+            isEnable = perAbiApks
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = false
@@ -52,9 +70,9 @@ android {
     }
 }
 
-// Distinct version codes per ABI, as F-Droid and Google Play require for split APKs:
-// versionCode * 10 + ABI rank (1 = armeabi-v7a, 2 = arm64-v8a, 3 = x86_64).
-val abiVersionCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+// Distinct version codes per ABI, as F-Droid and Google Play require for split APKs (ADR 0035):
+// bundle code + ABI rank (1 = armeabi-v7a, 2 = arm64-v8a, 3 = x86_64). The bundle keeps the
+// code of defaultConfig, with a last digit of 0, below every APK of the same release.
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
@@ -62,8 +80,7 @@ androidComponents {
                 it.filterType ==
                     com.android.build.api.variant.FilterConfiguration.FilterType.ABI
             }
-            val rank = abi?.let { abiVersionCodes[it.identifier] }
-            if (rank != null) output.versionCode.set(appVersionCode * 10 + rank)
+            if (abi != null) output.versionCode.set(apkVersionCode(appVersionName, abi.identifier))
         }
     }
 }

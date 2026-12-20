@@ -8,7 +8,12 @@ import lutrin.convention.configureQuality
 import lutrin.convention.libs
 import lutrin.convention.permissions.VerifyPermissionsTask
 import lutrin.convention.pluginId
+import lutrin.convention.release.KEYSTORE_PROPERTIES_FILE
+import lutrin.convention.release.SigningResolution
+import lutrin.convention.release.parseSigningProperties
+import lutrin.convention.release.resolveReleaseSigning
 import lutrin.convention.version
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -16,7 +21,7 @@ import org.gradle.kotlin.dsl.register
 
 /**
  * Convention for the `:app` module: Android application, quality tools, dependency license
- * allow-list (Licensee) and forbidden-permission check.
+ * allow-list (Licensee), forbidden-permission check and release signing (ADR 0035).
  */
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -27,6 +32,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 configureAndroidCommon(this)
                 defaultConfig.targetSdk = libs.version("targetSdk").toInt()
             }
+            configureReleaseSigning()
             configureLicensee()
             registerPermissionChecks()
             configureQuality()
@@ -37,6 +43,44 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     private fun Project.configureLicensee() {
         extensions.configure<LicenseeExtension> {
             ALLOWED_LICENSES.forEach { allow(it) }
+        }
+    }
+
+    /**
+     * Signs the release build when the signing settings are given (environment variables or
+     * `keystore.properties`, see `docs/publication.md`); without them the release build stays
+     * unsigned, which is what CI checks and reproducible builds use. The values are read at
+     * configuration time and never logged.
+     */
+    private fun Project.configureReleaseSigning() {
+        val propertiesFile = rootProject.layout.projectDirectory.file(KEYSTORE_PROPERTIES_FILE)
+        val properties = providers.fileContents(propertiesFile).asText.orNull?.let(::parseSigningProperties).orEmpty()
+        val resolution = resolveReleaseSigning({ providers.environmentVariable(it).orNull }, properties)
+        extensions.configure<ApplicationExtension> {
+            when (resolution) {
+                SigningResolution.Unsigned -> logger.info(
+                    "Release signing not configured: release build left unsigned.",
+                )
+
+                is SigningResolution.Incomplete -> {
+                    val names = resolution.missing.joinToString { "${it.environmentVariable} (${it.propertyKey})" }
+                    throw GradleException(
+                        "Release signing is incomplete, missing: $names. Set all four settings or none (docs/publication.md).",
+                    )
+                }
+
+                is SigningResolution.Signed -> {
+                    val signing = resolution.signing
+                    val config =
+                        signingConfigs.create(RELEASE) {
+                            storeFile = rootProject.file(signing.storeFile)
+                            storePassword = signing.storePassword
+                            keyAlias = signing.keyAlias
+                            keyPassword = signing.keyPassword
+                        }
+                    buildTypes.getByName(RELEASE).signingConfig = config
+                }
+            }
         }
     }
 
@@ -57,6 +101,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     }
 
     private companion object {
+        const val RELEASE = "release"
         val ALLOWED_LICENSES = listOf("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause")
     }
 }
