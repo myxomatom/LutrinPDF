@@ -417,6 +417,10 @@ changement y est signalé.
   permission ni dépendance de l'application.
 
 ### Modifié
+- Dépendances : Kotlin 2.4.21 → **2.5.0**, KSP 2.3.14 → 2.3.15. Les valeurs de retour ignorées, que
+  Kotlin 2.5 signale, le sont maintenant explicitement (`val _ = …`), sans changement de
+  comportement. Hilt 2.61 ne lit les métadonnées Kotlin que jusqu'à la 2.4 : son processeur
+  d'annotations reçoit `kotlin-metadata-jvm` 2.5.0 (build seulement, absent de l'APK).
 - **Version 1.0.0 et nouveaux `versionCode`** (ADR 0035) : calculés depuis `versionName`
   (`(MAJEUR × 10 000 + MINEUR × 100 + CORRECTIF) × 10`), plus le rang de l'ABI pour les APK
   (1 armeabi-v7a, 2 arm64-v8a, 3 x86_64) : 100 000 pour le bundle de Google Play, 100 001 à 100 003

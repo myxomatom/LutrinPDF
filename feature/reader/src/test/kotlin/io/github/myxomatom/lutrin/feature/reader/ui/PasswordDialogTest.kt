@@ -52,7 +52,7 @@ class PasswordDialogTest {
     /** The text drawn in the field, as laid out: dots while the password is masked. */
     private fun drawnText(): String {
         val layouts = mutableListOf<TextLayoutResult>()
-        field.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = field.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.first().layoutInput.text.text
     }
 

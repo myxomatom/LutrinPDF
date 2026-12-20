@@ -133,7 +133,7 @@ class ProtectedDocumentsTest {
         assertReaderShows(page = 1)
         // Reads up to page 4, then leaves: the page is saved when the reader closes.
         composeRule.onNodeWithContentDescription("Go to page").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(3f)
+            val _ = it(3f)
         }
         assertReaderShows(page = 4)
         reader.finishActivity()

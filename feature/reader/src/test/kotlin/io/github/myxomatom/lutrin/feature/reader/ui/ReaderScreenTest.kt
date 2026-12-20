@@ -205,7 +205,7 @@ class ReaderScreenTest {
         show(ready())
 
         composeRule.onNodeWithContentDescription("Go to page").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(1f)
+            val _ = it(1f)
         }
         composeRule.waitForIdle()
 

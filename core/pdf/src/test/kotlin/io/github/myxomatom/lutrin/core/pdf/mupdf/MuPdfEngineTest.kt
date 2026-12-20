@@ -199,7 +199,7 @@ class MuPdfEngineTest {
         val reported = RecordingReleaseFailures()
         val opened = engine(dispatchers, reported).open(TestAssets.source(COUNT_MISMATCH))
         val document = opened.getOrThrow() as MuPdfDocument
-        runCatching { document.pageSize(2) }
+        assertThat(runCatching { document.pageSize(2) }.isFailure).isTrue()
 
         val size = document.pageSize(0)
         val pixels = document.renderPixels(1, RenderSpec(wholePage, 0.5f, 298, 421))
