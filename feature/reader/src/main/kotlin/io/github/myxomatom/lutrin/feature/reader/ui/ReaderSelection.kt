@@ -233,7 +233,7 @@ internal fun rememberPageLongPress(selection: ReaderSelection): (PageHit?) -> Un
         { hit ->
             if (hit != null) {
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    currentSelection.onLongPress(hit.pageIndex, hit.point, slop * hit.pointsPerPixel)
+                    val _ = currentSelection.onLongPress(hit.pageIndex, hit.point, slop * hit.pointsPerPixel)
                 }
             }
         }

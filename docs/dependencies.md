@@ -20,7 +20,7 @@ Versions comparées au catalogue `gradle/libs.versions.toml` le 2026-11-26.
 | Dépendance | Version | Licence (SPDX) | Module(s) | Justification |
 |------------|---------|----------------|-----------|---------------|
 | MuPDF (Artifex) | 1.28.7 (`7f219ad86`) | AGPL-3.0-or-later | `third-party:mupdf` → `core:pdf` | Moteur de rendu et d'écriture PDF (ADR 0001, 0007) |
-| Kotlin stdlib, kotlinx-coroutines | 2.4.21 / 1.11.0 | Apache-2.0 | tous (`kotlinx-coroutines-android` dans `core:pdf`) | Langage, asynchronisme |
+| Kotlin stdlib, kotlinx-coroutines | 2.5.0 / 1.11.0 | Apache-2.0 | tous (`kotlinx-coroutines-android` dans `core:pdf`) | Langage, asynchronisme |
 | AndroidX Core KTX | 1.19.1 | Apache-2.0 | `app`, `core:data`, `feature:reader` | Extensions Kotlin d'Android |
 | AndroidX Activity Compose | 1.13.0 | Apache-2.0 | `app` | Activité hôte de Compose |
 | AndroidX Lifecycle Runtime Compose | 2.11.0 | Apache-2.0 | `feature:*` | Collecte d'état sensible au cycle de vie |
@@ -130,7 +130,8 @@ cite ces polices**, que le plugin AboutLibraries ne détecte pas : elles sont d�
 |-------|---------|---------|
 | Gradle | 9.9.1 | Apache-2.0 |
 | Android Gradle Plugin | 9.5.2 | Apache-2.0 |
-| KSP | 2.3.14 | Apache-2.0 |
+| KSP | 2.3.15 | Apache-2.0 |
+| kotlin-metadata-jvm (processeur d'annotations de Hilt seulement) | 2.5.0 | Apache-2.0 (Hilt 2.61 ne lit les métadonnées Kotlin que jusqu'à la 2.4 ; à retirer quand Hilt prendra en charge Kotlin 2.5) |
 | Room compiler (`room-compiler`, via KSP) et plugin Gradle Room (`androidx.room`, export du schéma dans `core/data/schemas/`) | 2.8.5 | Apache-2.0 |
 | ktlint / plugin Gradle ktlint | 1.8.0 / 14.2.0 | MIT |
 | detekt / compose-rules | 1.23.8 / 0.4.28 | Apache-2.0 |

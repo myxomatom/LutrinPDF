@@ -18,8 +18,8 @@ ndk = "28.2.13676358"
 
 # Build
 agp = "9.5.3"
-kotlin = "2.4.21"
-ksp = "2.3.14"
+kotlin = "2.5.0"
+ksp = "2.3.15"
 hilt = "2.61"
 
 # AndroidX / Compose
@@ -118,6 +118,9 @@ javax-inject = { module = "javax.inject:javax.inject", version.ref = "javaxInjec
 # Hilt
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+# Hilt 2.61 embeds a metadata reader limited to Kotlin 2.4: this one, on the processor classpath only,
+# follows the Kotlin version. Remove it once Hilt supports Kotlin 2.5 by itself.
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 
 # Debug tooling

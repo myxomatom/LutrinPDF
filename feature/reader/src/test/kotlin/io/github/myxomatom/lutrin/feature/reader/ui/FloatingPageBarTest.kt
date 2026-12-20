@@ -246,13 +246,13 @@ class FloatingPageBarTest {
                 ),
             )
             .assertHeightIsAtLeast(LutrinDimens.TouchTargetMin)
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(2f) }
         composeRule.waitForIdle()
         assertDocumentOn(page = 3)
         slider.assert(hasStateDescription("Page 3 of 3"))
 
         preview = false
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(1f) }
         composeRule.waitForIdle()
         assertDocumentOn(page = 2)
     }

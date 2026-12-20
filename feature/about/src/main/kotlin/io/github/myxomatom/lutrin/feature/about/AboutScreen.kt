@@ -153,7 +153,7 @@ fun AboutScreen(
     callbacks: AboutCallbacks = AboutCallbacks(),
 ) {
     val goBack = { if (!callbacks.onBackFromPage()) onBack() }
-    BackHandler(enabled = state.page != AboutPage.Main) { callbacks.onBackFromPage() }
+    BackHandler(enabled = state.page != AboutPage.Main) { val _ = callbacks.onBackFromPage() }
     when (val page = state.page) {
         AboutPage.Main -> MainPage(state, snackbarHostState, goBack, callbacks, modifier)
 
